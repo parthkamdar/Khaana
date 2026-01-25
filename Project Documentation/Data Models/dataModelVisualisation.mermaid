@@ -1,0 +1,86 @@
+erDiagram
+    households {
+        uuid id PK
+        text name
+        timestamptz created_at
+    }
+
+    ingredients {
+        uuid id PK
+        uuid household_id FK
+        text name
+        numeric protein_per_100g
+        numeric carbs_per_100g
+        numeric fats_per_100g
+        numeric fibre_per_100g
+        boolean is_preseeded
+        timestamptz created_at
+    }
+
+    recipes {
+        uuid id PK
+        uuid household_id FK
+        text name
+        text description
+        text image_url
+        date last_made_at
+        timestamptz created_at
+    }
+
+    recipe_ingredients {
+        uuid id PK
+        uuid recipe_id FK
+        uuid ingredient_id FK
+        numeric quantity_grams
+    }
+
+    weekly_plans {
+        uuid id PK
+        uuid household_id FK
+        date week_start "Auto: Monday of current week"
+        timestamptz created_at
+    }
+
+    meal_slots {
+        uuid id PK
+        uuid weekly_plan_id FK
+        smallint day
+        text meal_type
+    }
+
+    meal_dishes {
+        uuid id PK
+        uuid meal_slot_id FK
+        uuid recipe_id FK
+        smallint position
+    }
+
+    lists {
+        uuid id PK
+        uuid household_id FK
+        text title
+        timestamptz created_at
+    }
+
+    items {
+        uuid id PK
+        uuid list_id FK
+        text text
+        boolean is_checked
+        smallint position
+    }
+
+    %% Relationships
+    households ||--o{ ingredients : "has"
+    households ||--o{ recipes : "has"
+    households ||--o{ weekly_plans : "has"
+    households ||--o{ lists : "has"
+
+    recipes ||--o{ recipe_ingredients : "contains"
+    ingredients ||--o{ recipe_ingredients : "used in"
+
+    weekly_plans ||--o{ meal_slots : "has"
+    meal_slots ||--o{ meal_dishes : "contains"
+    recipes ||--o{ meal_dishes : "assigned to"
+
+    lists ||--o{ items : "contains"
