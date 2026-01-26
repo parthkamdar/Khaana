@@ -123,3 +123,8 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Safe area for mobile bottom nav */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}

@@ -89,9 +89,9 @@ CREATE TABLE ingredients (
   name TEXT NOT NULL,
   protein_per_100g NUMERIC(6,2) DEFAULT 0,
   carbs_per_100g NUMERIC(6,2) DEFAULT 0,
-  fat_per_100g NUMERIC(6,2) DEFAULT 0,
-  fiber_per_100g NUMERIC(6,2) DEFAULT 0,
-  is_preset BOOLEAN DEFAULT false,  -- true for seeded data
+  fats_per_100g NUMERIC(6,2) DEFAULT 0,
+  fibre_per_100g NUMERIC(6,2) DEFAULT 0,
+  is_preseeded BOOLEAN DEFAULT false,  -- true for seeded data
   created_at TIMESTAMPTZ DEFAULT now(),
   UNIQUE(household_id, name)
 );
@@ -161,8 +161,8 @@ function calculateDishMacros(dish: DishWithIngredients): Macros {
   return dish.ingredients.reduce((acc, item) => ({
     protein: acc.protein + (item.ingredient.protein_per_100g * item.quantity_grams / 100),
     carbs: acc.carbs + (item.ingredient.carbs_per_100g * item.quantity_grams / 100),
-    fat: acc.fat + (item.ingredient.fat_per_100g * item.quantity_grams / 100),
-    fiber: acc.fiber + (item.ingredient.fiber_per_100g * item.quantity_grams / 100),
+    fat: acc.fat + (item.ingredient.fats_per_100g * item.quantity_grams / 100),
+    fiber: acc.fiber + (item.ingredient.fibre_per_100g * item.quantity_grams / 100),
   }), { protein: 0, carbs: 0, fat: 0, fiber: 0 })
 }
 ```

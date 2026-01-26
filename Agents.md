@@ -179,6 +179,44 @@ Menu = 1 week (Mon-Sun, Lunch + Dinner)
 
 ---
 
+## Common Mistakes Log
+
+Track recurring issues to avoid repeating them.
+
+### 1. Undeclared refs/variables
+**Symptom:** Runtime error "X is not defined"
+**Rule:** When adding code that uses a ref (e.g., `isClick.current = true`), ALWAYS declare the ref first:
+```typescript
+const isClick = useRef(true)  // Declare BEFORE using
+isClick.current = true         // Now safe to use
+```
+**Verification:** Search the file for `.current` usage and confirm each has a matching `useRef` declaration.
+
+### 2. Schema drift between docs and database
+**Symptom:** Type errors or runtime failures due to wrong column names
+**Rule:** Before writing database queries, check `src/lib/supabase/types.ts` for actual column names. Don't trust skill files or ARCHITECTURE.md blindly.
+**Example:** Docs said `fat_per_100g` but DB has `fats_per_100g`.
+
+### 3. Missing error boundaries in async code
+**Symptom:** Unhandled promise rejections
+**Rule:** All Supabase calls must have error handling:
+```typescript
+const { data, error } = await supabase.from('x').select()
+if (error) throw error  // Or handle gracefully
+```
+
+### 4. Forgetting stopPropagation on nested click handlers
+**Symptom:** Click events trigger parent handlers unexpectedly
+**Rule:** When buttons are inside clickable containers, always add:
+```typescript
+onClick={(e) => {
+  e.stopPropagation()
+  // handler logic
+}}
+```
+
+---
+
 ## Agent Instructions
 
 ### Always Do
@@ -187,6 +225,9 @@ Menu = 1 week (Mon-Sun, Lunch + Dinner)
 - Add loading and error states to components
 - Run `pnpm typecheck` after changes
 - End tasks with a status report summarizing changes
+- Verify all useRef declarations exist before using `.current`
+- Check src/lib/supabase/types.ts for actual column names before writing queries
+- Test touch/click interactions work before reporting complete
 
 ### Never Do
 - Install paid dependencies

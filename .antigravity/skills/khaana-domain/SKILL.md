@@ -46,9 +46,9 @@ export interface Ingredient {
   name: string
   protein_per_100g: number
   carbs_per_100g: number
-  fat_per_100g: number
-  fiber_per_100g: number
-  is_preset: boolean
+  fats_per_100g: number
+  fibre_per_100g: number
+  is_preseeded: boolean
 }
 
 export interface DishIngredient {
@@ -111,8 +111,8 @@ export function calculateDishMacros(ingredients: DishIngredient[]): Macros {
     (acc, { ingredient, quantity_grams }) => ({
       protein: acc.protein + (ingredient.protein_per_100g * quantity_grams) / 100,
       carbs: acc.carbs + (ingredient.carbs_per_100g * quantity_grams) / 100,
-      fat: acc.fat + (ingredient.fat_per_100g * quantity_grams) / 100,
-      fiber: acc.fiber + (ingredient.fiber_per_100g * quantity_grams) / 100,
+      fat: acc.fat + (ingredient.fats_per_100g * quantity_grams) / 100,
+      fiber: acc.fiber + (ingredient.fibre_per_100g * quantity_grams) / 100,
     }),
     { protein: 0, carbs: 0, fat: 0, fiber: 0 }
   )
@@ -272,44 +272,44 @@ Common Indian cooking ingredients to seed on app initialization:
 
 export const presetIngredients = [
   // Proteins
-  { name: 'Chicken Breast', protein_per_100g: 31, carbs_per_100g: 0, fat_per_100g: 3.6, fiber_per_100g: 0 },
-  { name: 'Paneer', protein_per_100g: 18, carbs_per_100g: 1.2, fat_per_100g: 25, fiber_per_100g: 0 },
-  { name: 'Eggs', protein_per_100g: 13, carbs_per_100g: 1.1, fat_per_100g: 11, fiber_per_100g: 0 },
-  { name: 'Tofu', protein_per_100g: 8, carbs_per_100g: 2, fat_per_100g: 4.8, fiber_per_100g: 0.3 },
+  { name: 'Chicken Breast', protein_per_100g: 31, carbs_per_100g: 0, fats_per_100g: 3.6, fibre_per_100g: 0 },
+  { name: 'Paneer', protein_per_100g: 18, carbs_per_100g: 1.2, fats_per_100g: 25, fibre_per_100g: 0 },
+  { name: 'Eggs', protein_per_100g: 13, carbs_per_100g: 1.1, fats_per_100g: 11, fibre_per_100g: 0 },
+  { name: 'Tofu', protein_per_100g: 8, carbs_per_100g: 2, fats_per_100g: 4.8, fibre_per_100g: 0.3 },
   
   // Lentils/Dals
-  { name: 'Toor Dal', protein_per_100g: 22, carbs_per_100g: 63, fat_per_100g: 1.5, fiber_per_100g: 15 },
-  { name: 'Moong Dal', protein_per_100g: 24, carbs_per_100g: 59, fat_per_100g: 1.2, fiber_per_100g: 16 },
-  { name: 'Chana Dal', protein_per_100g: 20, carbs_per_100g: 60, fat_per_100g: 5, fiber_per_100g: 18 },
-  { name: 'Masoor Dal', protein_per_100g: 25, carbs_per_100g: 60, fat_per_100g: 1, fiber_per_100g: 11 },
-  { name: 'Rajma (Kidney Beans)', protein_per_100g: 24, carbs_per_100g: 60, fat_per_100g: 0.8, fiber_per_100g: 25 },
-  { name: 'Chole (Chickpeas)', protein_per_100g: 19, carbs_per_100g: 61, fat_per_100g: 6, fiber_per_100g: 17 },
+  { name: 'Toor Dal', protein_per_100g: 22, carbs_per_100g: 63, fats_per_100g: 1.5, fibre_per_100g: 15 },
+  { name: 'Moong Dal', protein_per_100g: 24, carbs_per_100g: 59, fats_per_100g: 1.2, fibre_per_100g: 16 },
+  { name: 'Chana Dal', protein_per_100g: 20, carbs_per_100g: 60, fats_per_100g: 5, fibre_per_100g: 18 },
+  { name: 'Masoor Dal', protein_per_100g: 25, carbs_per_100g: 60, fats_per_100g: 1, fibre_per_100g: 11 },
+  { name: 'Rajma (Kidney Beans)', protein_per_100g: 24, carbs_per_100g: 60, fats_per_100g: 0.8, fibre_per_100g: 25 },
+  { name: 'Chole (Chickpeas)', protein_per_100g: 19, carbs_per_100g: 61, fats_per_100g: 6, fibre_per_100g: 17 },
   
   // Grains
-  { name: 'Basmati Rice', protein_per_100g: 7, carbs_per_100g: 78, fat_per_100g: 0.6, fiber_per_100g: 0.4 },
-  { name: 'Brown Rice', protein_per_100g: 7.5, carbs_per_100g: 76, fat_per_100g: 2.7, fiber_per_100g: 3.5 },
-  { name: 'Wheat Flour (Atta)', protein_per_100g: 12, carbs_per_100g: 72, fat_per_100g: 1.7, fiber_per_100g: 11 },
-  { name: 'Quinoa', protein_per_100g: 14, carbs_per_100g: 64, fat_per_100g: 6, fiber_per_100g: 7 },
+  { name: 'Basmati Rice', protein_per_100g: 7, carbs_per_100g: 78, fats_per_100g: 0.6, fibre_per_100g: 0.4 },
+  { name: 'Brown Rice', protein_per_100g: 7.5, carbs_per_100g: 76, fats_per_100g: 2.7, fibre_per_100g: 3.5 },
+  { name: 'Wheat Flour (Atta)', protein_per_100g: 12, carbs_per_100g: 72, fats_per_100g: 1.7, fibre_per_100g: 11 },
+  { name: 'Quinoa', protein_per_100g: 14, carbs_per_100g: 64, fats_per_100g: 6, fibre_per_100g: 7 },
   
   // Vegetables
-  { name: 'Potato', protein_per_100g: 2, carbs_per_100g: 17, fat_per_100g: 0.1, fiber_per_100g: 2.2 },
-  { name: 'Onion', protein_per_100g: 1.1, carbs_per_100g: 9, fat_per_100g: 0.1, fiber_per_100g: 1.7 },
-  { name: 'Tomato', protein_per_100g: 0.9, carbs_per_100g: 3.9, fat_per_100g: 0.2, fiber_per_100g: 1.2 },
-  { name: 'Spinach (Palak)', protein_per_100g: 2.9, carbs_per_100g: 3.6, fat_per_100g: 0.4, fiber_per_100g: 2.2 },
-  { name: 'Cauliflower', protein_per_100g: 1.9, carbs_per_100g: 5, fat_per_100g: 0.3, fiber_per_100g: 2 },
-  { name: 'Capsicum', protein_per_100g: 1, carbs_per_100g: 6, fat_per_100g: 0.3, fiber_per_100g: 2.1 },
-  { name: 'Brinjal (Eggplant)', protein_per_100g: 1, carbs_per_100g: 6, fat_per_100g: 0.2, fiber_per_100g: 3 },
-  { name: 'Okra (Bhindi)', protein_per_100g: 2, carbs_per_100g: 7, fat_per_100g: 0.1, fiber_per_100g: 3.2 },
+  { name: 'Potato', protein_per_100g: 2, carbs_per_100g: 17, fats_per_100g: 0.1, fibre_per_100g: 2.2 },
+  { name: 'Onion', protein_per_100g: 1.1, carbs_per_100g: 9, fats_per_100g: 0.1, fibre_per_100g: 1.7 },
+  { name: 'Tomato', protein_per_100g: 0.9, carbs_per_100g: 3.9, fats_per_100g: 0.2, fibre_per_100g: 1.2 },
+  { name: 'Spinach (Palak)', protein_per_100g: 2.9, carbs_per_100g: 3.6, fats_per_100g: 0.4, fibre_per_100g: 2.2 },
+  { name: 'Cauliflower', protein_per_100g: 1.9, carbs_per_100g: 5, fats_per_100g: 0.3, fibre_per_100g: 2 },
+  { name: 'Capsicum', protein_per_100g: 1, carbs_per_100g: 6, fats_per_100g: 0.3, fibre_per_100g: 2.1 },
+  { name: 'Brinjal (Eggplant)', protein_per_100g: 1, carbs_per_100g: 6, fats_per_100g: 0.2, fibre_per_100g: 3 },
+  { name: 'Okra (Bhindi)', protein_per_100g: 2, carbs_per_100g: 7, fats_per_100g: 0.1, fibre_per_100g: 3.2 },
   
   // Dairy
-  { name: 'Milk (Full Fat)', protein_per_100g: 3.3, carbs_per_100g: 4.8, fat_per_100g: 3.3, fiber_per_100g: 0 },
-  { name: 'Curd (Yogurt)', protein_per_100g: 3.5, carbs_per_100g: 4.7, fat_per_100g: 3.3, fiber_per_100g: 0 },
-  { name: 'Ghee', protein_per_100g: 0, carbs_per_100g: 0, fat_per_100g: 99.5, fiber_per_100g: 0 },
+  { name: 'Milk (Full Fat)', protein_per_100g: 3.3, carbs_per_100g: 4.8, fats_per_100g: 3.3, fibre_per_100g: 0 },
+  { name: 'Curd (Yogurt)', protein_per_100g: 3.5, carbs_per_100g: 4.7, fats_per_100g: 3.3, fibre_per_100g: 0 },
+  { name: 'Ghee', protein_per_100g: 0, carbs_per_100g: 0, fats_per_100g: 99.5, fibre_per_100g: 0 },
   
   // Oils
-  { name: 'Mustard Oil', protein_per_100g: 0, carbs_per_100g: 0, fat_per_100g: 100, fiber_per_100g: 0 },
-  { name: 'Sunflower Oil', protein_per_100g: 0, carbs_per_100g: 0, fat_per_100g: 100, fiber_per_100g: 0 },
-  { name: 'Coconut Oil', protein_per_100g: 0, carbs_per_100g: 0, fat_per_100g: 100, fiber_per_100g: 0 },
+  { name: 'Mustard Oil', protein_per_100g: 0, carbs_per_100g: 0, fats_per_100g: 100, fibre_per_100g: 0 },
+  { name: 'Sunflower Oil', protein_per_100g: 0, carbs_per_100g: 0, fats_per_100g: 100, fibre_per_100g: 0 },
+  { name: 'Coconut Oil', protein_per_100g: 0, carbs_per_100g: 0, fats_per_100g: 100, fibre_per_100g: 0 },
 ]
 ```
 
@@ -347,8 +347,8 @@ const ingredientSchema = z.object({
   name: z.string().min(1).max(100),
   protein_per_100g: z.number().min(0).max(100),
   carbs_per_100g: z.number().min(0).max(100),
-  fat_per_100g: z.number().min(0).max(100),
-  fiber_per_100g: z.number().min(0).max(100),
+  fats_per_100g: z.number().min(0).max(100),
+  fibre_per_100g: z.number().min(0).max(100),
 })
 
 // Dish must have at least one ingredient

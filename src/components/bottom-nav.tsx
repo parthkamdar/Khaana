@@ -1,0 +1,42 @@
+'use client'
+
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { CalendarDays, ListTodo, BookOpen, Carrot } from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+const navItems = [
+    { href: '/menu', label: 'Menu', icon: CalendarDays },
+    { href: '/lists', label: 'Lists', icon: ListTodo },
+    { href: '/dishes', label: 'Dishes', icon: BookOpen },
+    { href: '/ingredients', label: 'Ingredients', icon: Carrot },
+]
+
+export function BottomNav() {
+    const pathname = usePathname()
+
+    return (
+        <nav className="fixed bottom-0 left-0 right-0 z-50 bg-zinc-100 border-t border-zinc-200 pb-safe">
+            <div className="flex justify-around items-center h-16">
+                {navItems.map(({ href, label, icon: Icon }) => {
+                    const isActive = pathname.startsWith(href)
+                    return (
+                        <Link
+                            key={href}
+                            href={href}
+                            className={cn(
+                                'flex flex-col items-center justify-center w-full h-full gap-1 text-xs transition-colors',
+                                isActive
+                                    ? 'text-zinc-900'
+                                    : 'text-zinc-500 hover:text-zinc-700'
+                            )}
+                        >
+                            <Icon className={cn('w-5 h-5', isActive && 'stroke-[2.5px]')} />
+                            <span className={cn(isActive && 'font-medium')}>{label}</span>
+                        </Link>
+                    )
+                })}
+            </div>
+        </nav>
+    )
+}
