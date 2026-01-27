@@ -238,6 +238,42 @@ export type Database = {
           },
         ]
       }
+      recipe_tags: {
+        Row: {
+          created_at: string | null
+          id: string
+          recipe_id: string
+          tag_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          recipe_id: string
+          tag_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          recipe_id?: string
+          tag_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_tags_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recipe_tags_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recipes: {
         Row: {
           created_at: string | null
@@ -247,6 +283,7 @@ export type Database = {
           image_url: string | null
           last_made_at: string | null
           name: string
+          times_made: number | null
         }
         Insert: {
           created_at?: string | null
@@ -256,6 +293,7 @@ export type Database = {
           image_url?: string | null
           last_made_at?: string | null
           name: string
+          times_made?: number | null
         }
         Update: {
           created_at?: string | null
@@ -265,6 +303,7 @@ export type Database = {
           image_url?: string | null
           last_made_at?: string | null
           name?: string
+          times_made?: number | null
         }
         Relationships: [
           {
@@ -275,6 +314,30 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      tags: {
+        Row: {
+          created_at: string | null
+          emoji: string | null
+          id: string
+          name: string
+          sort_order: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          emoji?: string | null
+          id?: string
+          name: string
+          sort_order?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          emoji?: string | null
+          id?: string
+          name?: string
+          sort_order?: number | null
+        }
+        Relationships: []
       }
       users: {
         Row: {
