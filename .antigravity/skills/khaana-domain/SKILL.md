@@ -10,19 +10,19 @@ Use this skill when working on Khaana-specific business logic: macro calculation
 ### Household
 - A household is the primary data boundary
 - A couple shares one household
-- All data (dishes, menus, lists) belongs to a household
+- All data (recipes, menus, lists) belongs to a household
 - Users authenticate individually but share household data
 
 ### Menu Structure
 - One menu = 1 week (Monday to Sunday)
 - Each day has 2 slots: Lunch and Dinner
 - 14 total meal slots per week
-- A slot can be empty or contain one dish
+- A slot can be empty or contain one recipe
 
 ### Macros
 - Four tracked macros: Protein, Carbs, Fat, Fiber
 - Stored per 100g on ingredients
-- Calculated dynamically for dishes based on ingredient quantities
+- Calculated dynamically for recipes based on ingredient quantities
 - Aggregated at daily and weekly levels
 
 ---
@@ -51,12 +51,12 @@ export interface Ingredient {
   is_preseeded: boolean
 }
 
-export interface DishIngredient {
+export interface RecipeIngredient {
   ingredient: Ingredient
   quantity_grams: number
 }
 
-export interface Dish {
+export interface Recipe {
   id: string
   name: string
   image_url: string | null
@@ -67,8 +67,8 @@ export interface Dish {
   last_made_at: string | null
 }
 
-export interface DishWithIngredients extends Dish {
-  ingredients: DishIngredient[]
+export interface RecipeWithIngredients extends Recipe {
+  ingredients: RecipeIngredient[]
   macros: Macros  // computed
 }
 
@@ -76,7 +76,7 @@ export interface MenuItem {
   id: string
   menu_date: string  // ISO date string
   meal_type: MealType
-  dish: Dish | null
+  recipe: Recipe | null
 }
 
 export interface DayMenu {
@@ -101,12 +101,12 @@ export interface WeekMenu {
 ```typescript
 // lib/utils/macros.ts
 
-import { type Macros, type DishIngredient } from '@/features/shared/types'
+import { type Macros, type RecipeIngredient } from '@/features/shared/types'
 
 /**
- * Calculate macros for a dish based on its ingredients
+ * Calculate macros for a recipe based on its ingredients
  */
-export function calculateDishMacros(ingredients: DishIngredient[]): Macros {
+export function calculateRecipeMacros(ingredients: RecipeIngredient[]): Macros {
   return ingredients.reduce(
     (acc, { ingredient, quantity_grams }) => ({
       protein: acc.protein + (ingredient.protein_per_100g * quantity_grams) / 100,
@@ -212,7 +212,7 @@ export function previousWeek(date: Date): Date {
 ```typescript
 // features/lists/utils/generate-grocery-list.ts
 
-import { type DishWithIngredients } from '@/features/shared/types'
+import { type RecipeWithIngredients } from '@/features/shared/types'
 
 interface GroceryItem {
   ingredient_id: string
@@ -221,13 +221,13 @@ interface GroceryItem {
 }
 
 /**
- * Aggregate ingredients from multiple dishes into a grocery list
+ * Aggregate ingredients from multiple recipes into a grocery list
  */
-export function generateGroceryList(dishes: DishWithIngredients[]): GroceryItem[] {
+export function generateGroceryList(recipes: RecipeWithIngredients[]): GroceryItem[] {
   const ingredientMap = new Map<string, GroceryItem>()
 
-  for (const dish of dishes) {
-    for (const { ingredient, quantity_grams } of dish.ingredients) {
+  for (const recipe of recipes) {
+    for (const { ingredient, quantity_grams } of recipe.ingredients) {
       const existing = ingredientMap.get(ingredient.id)
       
       if (existing) {
@@ -317,24 +317,24 @@ export const presetIngredients = [
 
 ## Business Rules
 
-### Dish Frequency
-- `times_made` increments when a dish is added to a past or current date
+### Recipe Frequency
+- `times_made` increments when a recipe is added to a past or current date
 - `last_made_at` updates to the most recent menu date
 - Used to show "frequently made" vs "try again" indicators
 
 ### Menu Item Constraints
-- One dish per slot (lunch or dinner per day)
-- Dish can be reused multiple times in same week
+- One recipe per slot (lunch or dinner per day)
+- Recipe can be reused multiple times in same week
 - Empty slots allowed (not all 14 must be filled)
 
 ### Household Sharing
-- Both users see same dishes, menus, lists
+- Both users see same recipes, menus, lists
 - No per-user preferences (shared household goals)
 - Concurrent editing allowed (last write wins)
 
 ### Image Handling
 - Max 500KB after compression
-- Stored in Supabase Storage: `dish-images/{dish_id}/{timestamp}.jpg`
+- Stored in Supabase Storage: `recipe-images/{recipe_id}/{timestamp}.jpg`
 - Public URLs (no auth required to view)
 
 ---
@@ -351,8 +351,8 @@ const ingredientSchema = z.object({
   fibre_per_100g: z.number().min(0).max(100),
 })
 
-// Dish must have at least one ingredient
-const dishSchema = z.object({
+// Recipe must have at least one ingredient
+const recipeSchema = z.object({
   name: z.string().min(1).max(200),
   ingredients: z.array(z.object({
     ingredient_id: z.string().uuid(),
@@ -364,7 +364,7 @@ const dishSchema = z.object({
 const menuItemSchema = z.object({
   menu_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   meal_type: z.enum(['lunch', 'dinner']),
-  dish_id: z.string().uuid().nullable(),
+  recipe_id: z.string().uuid().nullable(),
 })
 ```
 

@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 const navItems = [
     { href: '/menu', label: 'Menu', icon: CalendarDays },
     { href: '/lists', label: 'Lists', icon: ListTodo },
-    { href: '/dishes', label: 'Dishes', icon: BookOpen },
+    { href: '/recipes', label: 'Dishes', icon: BookOpen },
     { href: '/ingredients', label: 'Ingredients', icon: Carrot },
 ]
 

@@ -11,27 +11,27 @@ Khaana is a Progressive Web App for weekly meal planning with macro tracking, de
 ### Entity Relationship Diagram
 
 ```
-┌─────────────────┐       ┌─────────────────────┐       ┌─────────────────┐
-│   ingredients   │       │   dish_ingredients  │       │     dishes      │
-├─────────────────┤       ├─────────────────────┤       ├─────────────────┤
-│ id (PK)         │──────<│ ingredient_id (FK)  │>──────│ id (PK)         │
-│ household_id    │       │ dish_id (FK)        │       │ household_id    │
-│ name            │       │ quantity_grams      │       │ name            │
-│ protein_per_100g│       │ created_at          │       │ image_url       │
-│ carbs_per_100g  │       └─────────────────────┘       │ description     │
-│ fat_per_100g    │                                     │ instructions    │
-│ fiber_per_100g  │                                     │ prep_time_mins  │
-│ is_preset       │                                     │ last_made_at    │
-│ created_at      │                                     │ times_made      │
-└─────────────────┘                                     │ created_at      │
-                                                        └─────────────────┘
+┌─────────────────┐       ┌───────────────────────┐       ┌─────────────────┐
+│   ingredients   │       │   recipe_ingredients  │       │     recipes     │
+├─────────────────┤       ├───────────────────────┤       ├─────────────────┤
+│ id (PK)         │──────<│ ingredient_id (FK)    │>──────│ id (PK)         │
+│ household_id    │       │ recipe_id (FK)        │       │ household_id    │
+│ name            │       │ quantity_grams        │       │ name            │
+│ protein_per_100g│       │ created_at            │       │ image_url       │
+│ carbs_per_100g  │       └───────────────────────┘       │ description     │
+│ fat_per_100g    │                                       │ instructions    │
+│ fiber_per_100g  │                                       │ prep_time_mins  │
+│ is_preset       │                                       │ last_made_at    │
+│ created_at      │                                       │ times_made      │
+└─────────────────┘                                       │ created_at      │
+                                                          └─────────────────┘
                                                                │
                                                                │
 ┌─────────────────┐       ┌─────────────────────┐              │
 │   households    │       │    menu_items       │              │
 ├─────────────────┤       ├─────────────────────┤              │
 │ id (PK)         │──────<│ household_id (FK)   │              │
-│ name            │       │ dish_id (FK)        │>─────────────┘
+│ name            │       │ recipe_id (FK)      │>─────────────┘
 │ created_at      │       │ menu_date           │
 └─────────────────┘       │ meal_type (enum)    │  ┌─────────────────┐
         │                 │ created_at          │  │     lists       │
@@ -96,8 +96,8 @@ CREATE TABLE ingredients (
   UNIQUE(household_id, name)
 );
 
--- dishes
-CREATE TABLE dishes (
+-- recipes
+CREATE TABLE recipes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   household_id UUID NOT NULL REFERENCES households(id),
   name TEXT NOT NULL,
@@ -110,21 +110,21 @@ CREATE TABLE dishes (
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
--- dish_ingredients (junction)
-CREATE TABLE dish_ingredients (
+-- recipe_ingredients (junction)
+CREATE TABLE recipe_ingredients (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  dish_id UUID NOT NULL REFERENCES dishes(id) ON DELETE CASCADE,
+  recipe_id UUID NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
   ingredient_id UUID NOT NULL REFERENCES ingredients(id),
   quantity_grams NUMERIC(8,2) NOT NULL,
   created_at TIMESTAMPTZ DEFAULT now(),
-  UNIQUE(dish_id, ingredient_id)
+  UNIQUE(recipe_id, ingredient_id)
 );
 
 -- menu_items
 CREATE TABLE menu_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   household_id UUID NOT NULL REFERENCES households(id),
-  dish_id UUID REFERENCES dishes(id) ON DELETE SET NULL,
+  recipe_id UUID REFERENCES recipes(id) ON DELETE SET NULL,
   menu_date DATE NOT NULL,
   meal_type meal_type NOT NULL,
   created_at TIMESTAMPTZ DEFAULT now(),
@@ -155,10 +155,10 @@ CREATE TABLE list_items (
 
 ## Computed Values (Client-Side)
 
-### Dish Macros
+### Recipe Macros
 ```typescript
-function calculateDishMacros(dish: DishWithIngredients): Macros {
-  return dish.ingredients.reduce((acc, item) => ({
+function calculateRecipeMacros(recipe: RecipeWithIngredients): Macros {
+  return recipe.ingredients.reduce((acc, item) => ({
     protein: acc.protein + (item.ingredient.protein_per_100g * item.quantity_grams / 100),
     carbs: acc.carbs + (item.ingredient.carbs_per_100g * item.quantity_grams / 100),
     fat: acc.fat + (item.ingredient.fats_per_100g * item.quantity_grams / 100),
@@ -168,7 +168,7 @@ function calculateDishMacros(dish: DishWithIngredients): Macros {
 ```
 
 ### Daily Macros
-Sum of lunch + dinner dish macros for a given date.
+Sum of lunch + dinner recipe macros for a given date.
 
 ### Weekly Macros
 Sum of all 14 meals (7 days × 2 meals).
@@ -284,11 +284,11 @@ All tables follow this pattern:
 
 ```sql
 -- Enable RLS
-ALTER TABLE dishes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE recipes ENABLE ROW LEVEL SECURITY;
 
 -- Users can only see their household's data
-CREATE POLICY "Users can view household dishes"
-  ON dishes FOR SELECT
+CREATE POLICY "Users can view household recipes"
+  ON recipes FOR SELECT
   USING (
     household_id IN (
       SELECT household_id FROM users WHERE id = auth.uid()
@@ -296,8 +296,8 @@ CREATE POLICY "Users can view household dishes"
   );
 
 -- Users can only insert into their household
-CREATE POLICY "Users can insert household dishes"
-  ON dishes FOR INSERT
+CREATE POLICY "Users can insert household recipes"
+  ON recipes FOR INSERT
   WITH CHECK (
     household_id IN (
       SELECT household_id FROM users WHERE id = auth.uid()
@@ -320,7 +320,7 @@ For MVP, direct Supabase client calls are sufficient. Server routes only needed 
 
 ## Performance Considerations
 
-1. **Menu page**: Single query with joins for week's dishes + ingredients
-2. **Dish list**: Paginated, 20 items per load
+1. **Menu page**: Single query with joins for week's recipes + ingredients
+2. **Recipe list**: Paginated, 20 items per load
 3. **Images**: Lazy load, blur placeholder via next/image
 4. **Ingredient search**: Client-side filter on pre-loaded list (typically <500 items)
