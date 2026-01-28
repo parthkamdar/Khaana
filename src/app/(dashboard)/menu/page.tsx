@@ -1,31 +1,38 @@
 'use client'
 
-import { useAuth } from '@/features/auth'
-import { useRouter } from 'next/navigation'
-import { useEffect } from 'react'
+import { useState } from 'react'
+import { MenuView, DishPickerDrawer, useWeeklyPlan, type DayValue, type MealType } from '@/features/menu'
 
 export default function MenuPage() {
-    const { loading, hasHousehold } = useAuth()
-    const router = useRouter()
+    const { data: plan } = useWeeklyPlan()
 
-    useEffect(() => {
-        if (!loading && !hasHousehold) {
-            router.push('/setup')
-        }
-    }, [loading, hasHousehold, router])
+    const [pickerState, setPickerState] = useState<{
+        open: boolean
+        day: DayValue
+        mealType: MealType
+    }>({ open: false, day: 0, mealType: 'lunch' })
 
-    if (loading) {
-        return (
-            <div className="flex items-center justify-center h-screen">
-                <p className="text-zinc-500">Loading...</p>
-            </div>
-        )
+    const handleOpenDishPicker = (day: DayValue, mealType: MealType) => {
+        setPickerState({ open: true, day, mealType })
+    }
+
+    const handleCloseDishPicker = (open: boolean) => {
+        setPickerState((prev) => ({ ...prev, open }))
     }
 
     return (
-        <main className="p-4">
-            <h1 className="text-xl font-semibold mb-4">Menu</h1>
-            <p className="text-zinc-500">Weekly menu planning coming soon...</p>
-        </main>
+        <>
+            <MenuView onOpenDishPicker={handleOpenDishPicker} />
+
+            {plan && (
+                <DishPickerDrawer
+                    open={pickerState.open}
+                    onOpenChange={handleCloseDishPicker}
+                    planId={plan.id}
+                    day={pickerState.day}
+                    mealType={pickerState.mealType}
+                />
+            )}
+        </>
     )
 }

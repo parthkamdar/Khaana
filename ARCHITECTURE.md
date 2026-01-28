@@ -120,15 +120,31 @@ CREATE TABLE recipe_ingredients (
   UNIQUE(recipe_id, ingredient_id)
 );
 
--- menu_items
-CREATE TABLE menu_items (
+-- weekly_plans: One per household per week
+CREATE TABLE weekly_plans (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   household_id UUID NOT NULL REFERENCES households(id),
-  recipe_id UUID REFERENCES recipes(id) ON DELETE SET NULL,
-  menu_date DATE NOT NULL,
-  meal_type meal_type NOT NULL,
+  week_start DATE NOT NULL,  -- Monday of the week
   created_at TIMESTAMPTZ DEFAULT now(),
-  UNIQUE(household_id, menu_date, meal_type)
+  UNIQUE(household_id, week_start)
+);
+
+-- meal_slots: Day + meal type within a weekly plan
+CREATE TABLE meal_slots (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  weekly_plan_id UUID NOT NULL REFERENCES weekly_plans(id) ON DELETE CASCADE,
+  day SMALLINT NOT NULL,  -- 0=Monday, 5=Saturday (no Sunday)
+  meal_type TEXT NOT NULL,  -- 'lunch' or 'dinner'
+  UNIQUE(weekly_plan_id, day, meal_type)
+);
+
+-- meal_dishes: Multiple recipes per slot with ordering
+CREATE TABLE meal_dishes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  meal_slot_id UUID NOT NULL REFERENCES meal_slots(id) ON DELETE CASCADE,
+  recipe_id UUID NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+  position SMALLINT NOT NULL DEFAULT 0,
+  UNIQUE(meal_slot_id, recipe_id)
 );
 
 -- lists

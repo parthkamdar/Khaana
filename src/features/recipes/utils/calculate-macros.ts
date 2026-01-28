@@ -1,6 +1,17 @@
-import { type RecipeIngredientWithDetails, type Macros } from '../types'
+import { type Macros } from '../types'
 
-export function calculateMacros(ingredients: RecipeIngredientWithDetails[]): Macros {
+// Minimal interface required for macro calculation
+interface IngredientForMacros {
+    quantity_grams: number
+    ingredient: {
+        protein_per_100g: number | null
+        carbs_per_100g: number | null
+        fats_per_100g: number | null
+        fibre_per_100g: number | null
+    }
+}
+
+export function calculateMacros(ingredients: IngredientForMacros[]): Macros {
     const macros = ingredients.reduce(
         (acc, { ingredient, quantity_grams }) => {
             const multiplier = Number(quantity_grams) / 100
