@@ -22,8 +22,8 @@ export function ListDetail({ id }: ListDetailProps) {
     const deleteMutation = useDeleteItem()
 
     // Sort items: unchecked first (by position), then checked (by position)
-    const sortedItems = useMemo(() => {
-        if (!list?.items) return []
+    const { uncheckedItems, checkedItems } = useMemo(() => {
+        if (!list?.items) return { uncheckedItems: [], checkedItems: [] }
 
         const unchecked = list.items
             .filter((item) => !item.is_checked)
@@ -33,7 +33,7 @@ export function ListDetail({ id }: ListDetailProps) {
             .filter((item) => item.is_checked)
             .sort((a, b) => a.position - b.position)
 
-        return [...unchecked, ...checked]
+        return { uncheckedItems: unchecked, checkedItems: checked }
     }, [list?.items])
 
     const handleToggle = async (itemId: string, isChecked: boolean) => {
@@ -86,7 +86,7 @@ export function ListDetail({ id }: ListDetailProps) {
 
             {/* Items */}
             <div className="flex-1 overflow-auto px-4">
-                {sortedItems.map((item) => (
+                {uncheckedItems.map((item) => (
                     <ListItem
                         key={item.id}
                         item={item}
@@ -98,6 +98,20 @@ export function ListDetail({ id }: ListDetailProps) {
 
                 {/* Add new item */}
                 <AddItemInput onAdd={handleAdd} isAdding={addMutation.isPending} />
+
+                {checkedItems.length > 0 && (
+                    <div className="my-4 border-t border-zinc-200" />
+                )}
+
+                {checkedItems.map((item) => (
+                    <ListItem
+                        key={item.id}
+                        item={item}
+                        onToggle={handleToggle}
+                        onUpdate={handleUpdate}
+                        onDelete={handleDelete}
+                    />
+                ))}
             </div>
         </div>
     )
