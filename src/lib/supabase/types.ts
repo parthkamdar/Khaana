@@ -78,6 +78,7 @@ export type Database = {
       }
       items: {
         Row: {
+          checked_at: string | null
           id: string
           is_checked: boolean | null
           list_id: string
@@ -85,6 +86,7 @@ export type Database = {
           text: string
         }
         Insert: {
+          checked_at?: string | null
           id?: string
           is_checked?: boolean | null
           list_id: string
@@ -92,6 +94,7 @@ export type Database = {
           text: string
         }
         Update: {
+          checked_at?: string | null
           id?: string
           is_checked?: boolean | null
           list_id?: string
@@ -111,18 +114,21 @@ export type Database = {
       lists: {
         Row: {
           created_at: string | null
+          description: string | null
           household_id: string
           id: string
           title: string
         }
         Insert: {
           created_at?: string | null
+          description?: string | null
           household_id: string
           id?: string
           title: string
         }
         Update: {
           created_at?: string | null
+          description?: string | null
           household_id?: string
           id?: string
           title?: string
