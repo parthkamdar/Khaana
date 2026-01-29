@@ -32,5 +32,5 @@ export function calculateMacros(ingredients: IngredientForMacros[]): Macros {
 }
 
 export function formatMacroValue(value: number): string {
-    return Math.round(value).toString() + 'g'
+    return `${Math.round(value)}g`
 }

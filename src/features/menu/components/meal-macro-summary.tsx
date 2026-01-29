@@ -11,25 +11,14 @@ export function MealMacroSummary({ slot }: MealMacroSummaryProps) {
     const totals = { calories: 0, protein: 0, carbs: 0, fats: 0, fibre: 0 }
 
     if (slot?.meal_dishes) {
-        slot.meal_dishes.forEach(({ recipe }) => {
-            const ingredients = recipe.recipe_ingredients.map((ri) => ({
-                quantity_grams: ri.quantity_grams,
-                ingredient: {
-                    id: '',
-                    name: '',
-                    protein_per_100g: ri.ingredient.protein_per_100g,
-                    carbs_per_100g: ri.ingredient.carbs_per_100g,
-                    fats_per_100g: ri.ingredient.fats_per_100g,
-                    fibre_per_100g: ri.ingredient.fibre_per_100g,
-                },
-            }))
-            const macros = calculateMacros(ingredients)
+        for (const { recipe } of slot.meal_dishes) {
+            const macros = calculateMacros(recipe.recipe_ingredients)
             totals.calories += macros.calories
             totals.protein += macros.protein
             totals.carbs += macros.carbs
             totals.fats += macros.fats
             totals.fibre += macros.fibre
-        })
+        }
     }
 
     return (

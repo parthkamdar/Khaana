@@ -24,28 +24,27 @@ export function ListItem({ item, onToggle, onUpdate, onDelete }: ListItemProps) 
         }
     }, [isEditing])
 
-    const handleTextClick = () => {
+    function handleTextClick(): void {
         if (!item.is_checked) {
             setIsEditing(true)
             setEditText(item.text)
         }
     }
 
-    const handleBlur = () => {
+    function handleBlur(): void {
         setIsEditing(false)
         const trimmedText = editText.trim()
 
-        if (trimmedText !== item.text) {
-            if (trimmedText === '') {
-                // If empty, delete the item
-                onDelete(item.id)
-            } else {
-                onUpdate(item.id, trimmedText)
-            }
+        if (trimmedText === item.text) return
+
+        if (trimmedText === '') {
+            onDelete(item.id)
+        } else {
+            onUpdate(item.id, trimmedText)
         }
     }
 
-    const handleKeyDown = (e: React.KeyboardEvent) => {
+    function handleKeyDown(e: React.KeyboardEvent): void {
         if (e.key === 'Enter') {
             e.preventDefault()
             inputRef.current?.blur()

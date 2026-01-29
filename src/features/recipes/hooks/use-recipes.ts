@@ -1,12 +1,23 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { createClient } from '@/lib/supabase/client'
-import { type Recipe, type RecipeWithDetails, type RecipeInsert, type RecipeUpdate } from '../types'
+import { type RecipeWithDetails, type RecipeInsert, type RecipeUpdate } from '../types'
 
 export const recipeKeys = {
     all: ['recipes'] as const,
     list: () => [...recipeKeys.all, 'list'] as const,
     detail: (id: string) => [...recipeKeys.all, 'detail', id] as const,
 }
+
+const RECIPE_WITH_DETAILS_QUERY = `
+    *,
+    recipe_ingredients (
+        *,
+        ingredient:ingredients (*)
+    ),
+    recipe_tags (
+        tag:tags (*)
+    )
+` as const
 
 export function useRecipes() {
     return useQuery({
@@ -15,16 +26,7 @@ export function useRecipes() {
             const supabase = createClient()
             const { data, error } = await supabase
                 .from('recipes')
-                .select(`
-          *,
-          recipe_ingredients (
-            *,
-            ingredient:ingredients (*)
-          ),
-          recipe_tags (
-            tag:tags (*)
-          )
-        `)
+                .select(RECIPE_WITH_DETAILS_QUERY)
                 .order('created_at', { ascending: false })
 
             if (error) throw error
@@ -40,16 +42,7 @@ export function useRecipe(id: string) {
             const supabase = createClient()
             const { data, error } = await supabase
                 .from('recipes')
-                .select(`
-          *,
-          recipe_ingredients (
-            *,
-            ingredient:ingredients (*)
-          ),
-          recipe_tags (
-            tag:tags (*)
-          )
-        `)
+                .select(RECIPE_WITH_DETAILS_QUERY)
                 .eq('id', id)
                 .single()
 
@@ -81,7 +74,6 @@ export function useCreateRecipe() {
 
             if (!profile?.household_id) throw new Error('No household')
 
-            // Create recipe
             const { data: recipe, error: recipeError } = await supabase
                 .from('recipes')
                 .insert({
@@ -93,7 +85,6 @@ export function useCreateRecipe() {
 
             if (recipeError) throw recipeError
 
-            // Add ingredients
             if (input.ingredients.length > 0) {
                 const { error: ingredientsError } = await supabase
                     .from('recipe_ingredients')
@@ -107,7 +98,6 @@ export function useCreateRecipe() {
                 if (ingredientsError) throw ingredientsError
             }
 
-            // Add tags
             if (input.tag_ids.length > 0) {
                 const { error: tagsError } = await supabase
                     .from('recipe_tags')
@@ -140,7 +130,6 @@ export function useUpdateRecipe() {
         }) => {
             const supabase = createClient()
 
-            // Update recipe
             const { data: recipe, error: recipeError } = await supabase
                 .from('recipes')
                 .update(input.recipe)
@@ -150,7 +139,6 @@ export function useUpdateRecipe() {
 
             if (recipeError) throw recipeError
 
-            // Replace ingredients if provided
             if (input.ingredients !== undefined) {
                 await supabase.from('recipe_ingredients').delete().eq('recipe_id', input.id)
 
@@ -168,7 +156,6 @@ export function useUpdateRecipe() {
                 }
             }
 
-            // Replace tags if provided
             if (input.tag_ids !== undefined) {
                 await supabase.from('recipe_tags').delete().eq('recipe_id', input.id)
 

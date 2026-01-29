@@ -1,8 +1,9 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CalendarDays, ListTodo, BookOpen, Carrot } from 'lucide-react'
+import { BookOpen, CalendarDays, Carrot, ListTodo } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const navItems = [
@@ -12,7 +13,7 @@ const navItems = [
     { href: '/ingredients', label: 'Ingredients', icon: Carrot },
 ]
 
-export function BottomNav() {
+export function BottomNav(): ReactNode {
     const pathname = usePathname()
 
     return (

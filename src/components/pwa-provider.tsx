@@ -1,18 +1,16 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { useEffect } from 'react'
 
-export function PWAProvider({ children }: { children: React.ReactNode }) {
+interface PWAProviderProps {
+    children: ReactNode
+}
+
+export function PWAProvider({ children }: PWAProviderProps): ReactNode {
     useEffect(() => {
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker
-                .register('/sw.js')
-                .then((registration) => {
-                    console.log('SW registered:', registration.scope)
-                })
-                .catch((error) => {
-                    console.log('SW registration failed:', error)
-                })
+            void navigator.serviceWorker.register('/sw.js')
         }
     }, [])
 

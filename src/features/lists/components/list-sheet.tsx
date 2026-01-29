@@ -40,7 +40,7 @@ export function ListSheet({ open, onOpenChange, list }: ListSheetProps) {
         }
     }, [list, open])
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    async function handleSubmit(e: React.FormEvent): Promise<void> {
         e.preventDefault()
 
         if (!title.trim()) return

@@ -31,14 +31,14 @@ export function ListCard({
     const isClick = useRef(true)
     const [translateX, setTranslateX] = useState(0)
 
-    const handleStart = (clientX: number) => {
+    function handleStart(clientX: number): void {
         startX.current = clientX
         currentX.current = clientX
         isDragging.current = true
         isClick.current = true
     }
 
-    const handleMove = (clientX: number) => {
+    function handleMove(clientX: number): void {
         if (!isDragging.current) return
         currentX.current = clientX
         const delta = currentX.current - startX.current
@@ -47,7 +47,6 @@ export function ListCard({
             isClick.current = false
         }
 
-        // Only allow swiping left (negative delta)
         if (delta < 0) {
             setTranslateX(Math.max(delta, -100))
         } else if (isOpen) {
@@ -55,7 +54,7 @@ export function ListCard({
         }
     }
 
-    const handleEnd = () => {
+    function handleEnd(): void {
         isDragging.current = false
         const delta = currentX.current - startX.current
 
@@ -68,18 +67,17 @@ export function ListCard({
         }
     }
 
-    const handleClick = () => {
-        if (isClick.current) {
-            if (isOpen) {
-                setTranslateX(0)
-                onSwipeClose()
-            } else {
-                router.push(`/lists/${list.id}`)
-            }
+    function handleClick(): void {
+        if (!isClick.current) return
+
+        if (isOpen) {
+            setTranslateX(0)
+            onSwipeClose()
+        } else {
+            router.push(`/lists/${list.id}`)
         }
     }
 
-    // Sync with external open state
     if (isOpen && translateX === 0) {
         setTranslateX(-100)
     } else if (!isOpen && translateX !== 0 && !isDragging.current) {
@@ -88,7 +86,6 @@ export function ListCard({
 
     return (
         <div className="relative overflow-hidden rounded-xl mb-2">
-            {/* Action buttons (behind card) */}
             <div className="absolute right-0 top-0 bottom-0 flex items-center gap-1 px-2 bg-zinc-50 z-0">
                 <Button
                     size="icon"
@@ -114,7 +111,6 @@ export function ListCard({
                 </Button>
             </div>
 
-            {/* Card content */}
             <div
                 className={cn(
                     'relative bg-zinc-100 p-4 flex items-center justify-between cursor-pointer transition-transform',

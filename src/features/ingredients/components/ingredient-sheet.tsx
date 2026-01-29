@@ -4,14 +4,14 @@ import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import {
     Sheet,
     SheetContent,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
 import { type Ingredient } from '../types'
 
 const ingredientSchema = z.object({
@@ -23,6 +23,14 @@ const ingredientSchema = z.object({
 })
 
 type IngredientFormValues = z.infer<typeof ingredientSchema>
+
+const EMPTY_FORM_VALUES: IngredientFormValues = {
+    name: '',
+    protein_per_100g: 0,
+    carbs_per_100g: 0,
+    fats_per_100g: 0,
+    fibre_per_100g: 0,
+}
 
 interface IngredientSheetProps {
     open: boolean
@@ -42,14 +50,9 @@ export function IngredientSheet({
     const isEditing = !!ingredient
 
     const form = useForm<IngredientFormValues>({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- z.coerce produces incompatible resolver types
         resolver: zodResolver(ingredientSchema) as any,
-        defaultValues: {
-            name: '',
-            protein_per_100g: 0,
-            carbs_per_100g: 0,
-            fats_per_100g: 0,
-            fibre_per_100g: 0,
-        },
+        defaultValues: EMPTY_FORM_VALUES,
     })
 
     useEffect(() => {
@@ -62,19 +65,9 @@ export function IngredientSheet({
                 fibre_per_100g: ingredient.fibre_per_100g ?? 0,
             })
         } else {
-            form.reset({
-                name: '',
-                protein_per_100g: 0,
-                carbs_per_100g: 0,
-                fats_per_100g: 0,
-                fibre_per_100g: 0,
-            })
+            form.reset(EMPTY_FORM_VALUES)
         }
     }, [ingredient, form])
-
-    const handleSubmit = form.handleSubmit((data) => {
-        onSave(data)
-    })
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
@@ -83,7 +76,7 @@ export function IngredientSheet({
                     <SheetTitle>{isEditing ? 'Edit ingredient' : 'New ingredient'}</SheetTitle>
                 </SheetHeader>
 
-                <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+                <form onSubmit={form.handleSubmit((data) => onSave(data))} className="mt-6 space-y-4">
                     <div>
                         <label className="text-sm font-medium">Name</label>
                         <Input

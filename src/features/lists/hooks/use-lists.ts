@@ -30,7 +30,6 @@ export function useList(id: string) {
         queryFn: async () => {
             const supabase = createClient()
 
-            // First, clean up items checked more than 24 hours ago
             const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
             await supabase
                 .from('items')
@@ -39,13 +38,9 @@ export function useList(id: string) {
                 .not('checked_at', 'is', null)
                 .lt('checked_at', twentyFourHoursAgo)
 
-            // Then fetch the list with remaining items
             const { data, error } = await supabase
                 .from('lists')
-                .select(`
-          *,
-          items (*)
-        `)
+                .select('*, items (*)')
                 .eq('id', id)
                 .single()
 

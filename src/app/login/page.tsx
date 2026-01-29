@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+
 import { createClient } from '@/lib/supabase/client'
 
 export default function LoginPage() {
@@ -8,7 +9,7 @@ export default function LoginPage() {
     const [loading, setLoading] = useState(false)
     const [message, setMessage] = useState<string | null>(null)
 
-    const handleLogin = async (e: React.FormEvent) => {
+    async function handleLogin(e: React.FormEvent) {
         e.preventDefault()
         setLoading(true)
         setMessage(null)
@@ -21,11 +22,7 @@ export default function LoginPage() {
             },
         })
 
-        if (error) {
-            setMessage(error.message)
-        } else {
-            setMessage('Check your email for the login link!')
-        }
+        setMessage(error ? error.message : 'Check your email for the login link!')
         setLoading(false)
     }
 

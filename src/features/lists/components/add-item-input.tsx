@@ -11,7 +11,7 @@ interface AddItemInputProps {
 export function AddItemInput({ onAdd, isAdding }: AddItemInputProps) {
     const [text, setText] = useState('')
 
-    const handleKeyDown = (e: React.KeyboardEvent) => {
+    function handleKeyDown(e: React.KeyboardEvent): void {
         if (e.key === 'Enter' && text.trim()) {
             e.preventDefault()
             onAdd(text.trim())

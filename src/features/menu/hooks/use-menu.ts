@@ -8,7 +8,31 @@ export const menuKeys = {
     week: (weekStart: string) => [...menuKeys.all, 'week', weekStart] as const,
 }
 
-// Get Monday of current week
+const PLAN_SELECT_QUERY = `
+    *,
+    meal_slots (
+        *,
+        meal_dishes (
+            id,
+            position,
+            recipe:recipes (
+                id,
+                name,
+                image_url,
+                recipe_ingredients (
+                    quantity_grams,
+                    ingredient:ingredients (
+                        protein_per_100g,
+                        carbs_per_100g,
+                        fats_per_100g,
+                        fibre_per_100g
+                    )
+                )
+            )
+        )
+    )
+` as const
+
 export function getCurrentWeekStart(): string {
     const monday = startOfWeek(new Date(), { weekStartsOn: 1 })
     return format(monday, 'yyyy-MM-dd')
@@ -32,38 +56,13 @@ export function useWeeklyPlan() {
 
             if (!profile?.household_id) throw new Error('No household')
 
-            // Try to get existing plan
             let { data: plan, error } = await supabase
                 .from('weekly_plans')
-                .select(`
-          *,
-          meal_slots (
-            *,
-            meal_dishes (
-              id,
-              position,
-              recipe:recipes (
-                id,
-                name,
-                image_url,
-                recipe_ingredients (
-                  quantity_grams,
-                  ingredient:ingredients (
-                    protein_per_100g,
-                    carbs_per_100g,
-                    fats_per_100g,
-                    fibre_per_100g
-                  )
-                )
-              )
-            )
-          )
-        `)
+                .select(PLAN_SELECT_QUERY)
                 .eq('household_id', profile.household_id)
                 .eq('week_start', weekStart)
                 .single()
 
-            // Create plan if it doesn't exist
             if (error?.code === 'PGRST116') {
                 const { data: newPlan, error: createError } = await supabase
                     .from('weekly_plans')
@@ -71,30 +70,7 @@ export function useWeeklyPlan() {
                         household_id: profile.household_id,
                         week_start: weekStart,
                     })
-                    .select(`
-            *,
-            meal_slots (
-              *,
-              meal_dishes (
-                id,
-                position,
-                recipe:recipes (
-                  id,
-                  name,
-                  image_url,
-                  recipe_ingredients (
-                    quantity_grams,
-                    ingredient:ingredients (
-                      protein_per_100g,
-                      carbs_per_100g,
-                      fats_per_100g,
-                      fibre_per_100g
-                    )
-                  )
-                )
-              )
-            )
-          `)
+                    .select(PLAN_SELECT_QUERY)
                     .single()
 
                 if (createError) throw createError
@@ -126,7 +102,7 @@ export function useAddDishToSlot() {
         }) => {
             const supabase = createClient()
 
-            // Get or create meal slot
+
             let { data: slot } = await supabase
                 .from('meal_slots')
                 .select('id')
@@ -150,7 +126,7 @@ export function useAddDishToSlot() {
                 slot = newSlot
             }
 
-            // Get max position
+
             const { data: dishes } = await supabase
                 .from('meal_dishes')
                 .select('position')
@@ -160,7 +136,7 @@ export function useAddDishToSlot() {
 
             const nextPosition = dishes && dishes.length > 0 ? dishes[0].position + 1 : 1
 
-            // Add dish
+
             const { error } = await supabase
                 .from('meal_dishes')
                 .insert({

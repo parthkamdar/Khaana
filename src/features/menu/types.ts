@@ -17,24 +17,26 @@ export const DAYS = [
 
 export type DayValue = 0 | 1 | 2 | 3 | 4 | 5
 
+export interface RecipeWithMacros {
+    id: string
+    name: string
+    image_url: string | null
+    recipe_ingredients: {
+        quantity_grams: number
+        ingredient: {
+            protein_per_100g: number | null
+            carbs_per_100g: number | null
+            fats_per_100g: number | null
+            fibre_per_100g: number | null
+        }
+    }[]
+}
+
 export interface MealSlotWithDishes extends MealSlot {
     meal_dishes: {
         id: string
         position: number
-        recipe: {
-            id: string
-            name: string
-            image_url: string | null
-            recipe_ingredients: {
-                quantity_grams: number
-                ingredient: {
-                    protein_per_100g: number | null
-                    carbs_per_100g: number | null
-                    fats_per_100g: number | null
-                    fibre_per_100g: number | null
-                }
-            }[]
-        }
+        recipe: RecipeWithMacros
     }[]
 }
 
