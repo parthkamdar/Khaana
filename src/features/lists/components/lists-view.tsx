@@ -16,25 +16,25 @@ export function ListsView() {
     const { data: lists, isLoading, error } = useLists()
     const deleteMutation = useDeleteList()
 
-    const handleEdit = (list: List) => {
+    function handleEdit(list: List): void {
         setSwipedId(null)
         setEditingList(list)
         setSheetOpen(true)
     }
 
-    const handleDelete = async (id: string) => {
+    function handleDelete(id: string): void {
         if (confirm('Delete this list?')) {
-            await deleteMutation.mutateAsync(id)
+            deleteMutation.mutate(id)
         }
         setSwipedId(null)
     }
 
-    const handleAddNew = () => {
+    function handleAddNew(): void {
         setEditingList(null)
         setSheetOpen(true)
     }
 
-    const handleContainerClick = () => {
+    function handleContainerClick(): void {
         setSwipedId(null)
     }
 
@@ -49,7 +49,6 @@ export function ListsView() {
 
     return (
         <div className="flex flex-col h-full" onClick={handleContainerClick}>
-            {/* Header */}
             <div className="flex items-center justify-between p-4 border-b">
                 <h1 className="text-xl font-semibold">Lists</h1>
                 <Button onClick={handleAddNew} size="sm" className="rounded-full">
@@ -58,30 +57,30 @@ export function ListsView() {
                 </Button>
             </div>
 
-            {/* Content */}
             <div className="flex-1 overflow-auto p-4">
-                {isLoading ? (
+                {isLoading && (
                     <p className="text-zinc-500">Loading...</p>
-                ) : lists?.length === 0 ? (
+                )}
+
+                {!isLoading && lists?.length === 0 && (
                     <div className="text-center py-12">
                         <p className="text-zinc-500">No lists yet. Create your first list!</p>
                     </div>
-                ) : (
-                    lists?.map((list) => (
-                        <ListCard
-                            key={list.id}
-                            list={list}
-                            isOpen={swipedId === list.id}
-                            onSwipeOpen={() => setSwipedId(list.id)}
-                            onSwipeClose={() => setSwipedId(null)}
-                            onEdit={() => handleEdit(list)}
-                            onDelete={() => handleDelete(list.id)}
-                        />
-                    ))
                 )}
+
+                {!isLoading && lists?.map((list) => (
+                    <ListCard
+                        key={list.id}
+                        list={list}
+                        isOpen={swipedId === list.id}
+                        onSwipeOpen={() => setSwipedId(list.id)}
+                        onSwipeClose={() => setSwipedId(null)}
+                        onEdit={() => handleEdit(list)}
+                        onDelete={() => handleDelete(list.id)}
+                    />
+                ))}
             </div>
 
-            {/* Add/Edit Sheet */}
             <ListSheet
                 open={sheetOpen}
                 onOpenChange={setSheetOpen}

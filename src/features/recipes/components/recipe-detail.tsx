@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation'
 import { ArrowLeft, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useRecipe, useDeleteRecipe, calculateMacros } from '../'
-import { type RecipeWithDetails } from '../types'
 
 interface RecipeDetailProps {
     id: string
@@ -42,7 +41,6 @@ export function RecipeDetail({ id }: RecipeDetailProps) {
 
     return (
         <div className="min-h-screen pb-20">
-            {/* Hero Image */}
             <div className="relative h-64 bg-zinc-200">
                 {recipe.image_url ? (
                     <img
@@ -60,7 +58,6 @@ export function RecipeDetail({ id }: RecipeDetailProps) {
                     </div>
                 )}
 
-                {/* Back Button */}
                 <button
                     onClick={() => router.back()}
                     className="absolute top-4 left-4 w-10 h-10 bg-white/80 backdrop-blur rounded-full flex items-center justify-center"
@@ -68,7 +65,6 @@ export function RecipeDetail({ id }: RecipeDetailProps) {
                     <ArrowLeft className="w-5 h-5" />
                 </button>
 
-                {/* Title Overlay */}
                 <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/60 to-transparent">
                     <h1 className="text-2xl font-bold text-white">{recipe.name}</h1>
                     <p className="text-white/80 text-sm mt-1">
@@ -76,7 +72,6 @@ export function RecipeDetail({ id }: RecipeDetailProps) {
                     </p>
                 </div>
 
-                {/* Delete Button */}
                 <button
                     onClick={handleDelete}
                     className="absolute bottom-4 right-4 w-10 h-10 bg-white/80 backdrop-blur rounded-full flex items-center justify-center text-red-500"
@@ -85,7 +80,6 @@ export function RecipeDetail({ id }: RecipeDetailProps) {
                 </button>
             </div>
 
-            {/* Tags */}
             {recipe.recipe_tags.length > 0 && (
                 <div className="flex flex-wrap gap-2 p-4">
                     {recipe.recipe_tags.map(({ tag }) => (
@@ -100,13 +94,11 @@ export function RecipeDetail({ id }: RecipeDetailProps) {
                 </div>
             )}
 
-            {/* Ingredients Section */}
             <div className="p-4">
                 <h2 className="font-semibold mb-3">Ingredients</h2>
 
                 {recipe.recipe_ingredients.length > 0 ? (
                     <>
-                        {/* Table Header */}
                         <div className="grid grid-cols-6 gap-2 text-xs font-medium text-zinc-500 pb-2 border-b">
                             <div className="col-span-2">Name</div>
                             <div>Qty</div>
@@ -115,7 +107,6 @@ export function RecipeDetail({ id }: RecipeDetailProps) {
                             <div>Fats</div>
                         </div>
 
-                        {/* Table Rows */}
                         {recipe.recipe_ingredients.map(({ ingredient, quantity_grams }) => {
                             const multiplier = Number(quantity_grams) / 100
                             return (
@@ -136,7 +127,6 @@ export function RecipeDetail({ id }: RecipeDetailProps) {
                     <p className="text-zinc-500 text-sm">No ingredients added</p>
                 )}
 
-                {/* Add Ingredients Button */}
                 <Button
                     variant="outline"
                     size="sm"
@@ -147,7 +137,6 @@ export function RecipeDetail({ id }: RecipeDetailProps) {
                 </Button>
             </div>
 
-            {/* Description Section */}
             <div className="p-4">
                 <div className="flex items-center justify-between mb-3">
                     <h2 className="font-semibold">Recipe description</h2>

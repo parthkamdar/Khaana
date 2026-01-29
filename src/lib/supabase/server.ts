@@ -1,8 +1,10 @@
+import { type SupabaseClient } from '@supabase/supabase-js'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
-import { Database } from './types'
 
-export async function createClient() {
+import { type Database } from './types'
+
+export async function createClient(): Promise<SupabaseClient<Database>> {
     const cookieStore = await cookies()
 
     return createServerClient<Database>(
@@ -19,7 +21,8 @@ export async function createClient() {
                             cookieStore.set(name, value, options)
                         )
                     } catch {
-                        // Called from Server Component
+                        // The `setAll` method is called from a Server Component where
+                        // cookies cannot be set. This is expected and can be ignored.
                     }
                 },
             },

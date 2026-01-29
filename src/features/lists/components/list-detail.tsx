@@ -21,7 +21,6 @@ export function ListDetail({ id }: ListDetailProps) {
     const toggleMutation = useToggleItem()
     const deleteMutation = useDeleteItem()
 
-    // Sort items: unchecked first (by position), then checked (by position)
     const { uncheckedItems, checkedItems } = useMemo(() => {
         if (!list?.items) return { uncheckedItems: [], checkedItems: [] }
 
@@ -36,20 +35,20 @@ export function ListDetail({ id }: ListDetailProps) {
         return { uncheckedItems: unchecked, checkedItems: checked }
     }, [list?.items])
 
-    const handleToggle = async (itemId: string, isChecked: boolean) => {
-        await toggleMutation.mutateAsync({ id: itemId, listId: id, isChecked })
+    function handleToggle(itemId: string, isChecked: boolean): void {
+        toggleMutation.mutate({ id: itemId, listId: id, isChecked })
     }
 
-    const handleUpdate = async (itemId: string, text: string) => {
-        await updateMutation.mutateAsync({ id: itemId, listId: id, text })
+    function handleUpdate(itemId: string, text: string): void {
+        updateMutation.mutate({ id: itemId, listId: id, text })
     }
 
-    const handleDelete = async (itemId: string) => {
-        await deleteMutation.mutateAsync({ id: itemId, listId: id })
+    function handleDelete(itemId: string): void {
+        deleteMutation.mutate({ id: itemId, listId: id })
     }
 
-    const handleAdd = async (text: string) => {
-        await addMutation.mutateAsync({ listId: id, text })
+    function handleAdd(text: string): void {
+        addMutation.mutate({ listId: id, text })
     }
 
     if (isLoading) {
@@ -70,7 +69,6 @@ export function ListDetail({ id }: ListDetailProps) {
 
     return (
         <div className="flex flex-col h-full">
-            {/* Header */}
             <div className="p-4 border-b">
                 <button
                     onClick={() => router.back()}
@@ -84,7 +82,6 @@ export function ListDetail({ id }: ListDetailProps) {
                 )}
             </div>
 
-            {/* Items */}
             <div className="flex-1 overflow-auto px-4">
                 {uncheckedItems.map((item) => (
                     <ListItem
@@ -96,7 +93,6 @@ export function ListDetail({ id }: ListDetailProps) {
                     />
                 ))}
 
-                {/* Add new item */}
                 <AddItemInput onAdd={handleAdd} isAdding={addMutation.isPending} />
 
                 {checkedItems.length > 0 && (

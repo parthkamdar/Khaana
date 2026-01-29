@@ -1,8 +1,9 @@
 'use client'
 
+import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
+
 import { createClient } from '@/lib/supabase/client'
-import { User } from '@supabase/supabase-js'
 
 interface UserProfile {
     id: string
@@ -17,21 +18,39 @@ export function useAuth() {
     useEffect(() => {
         const supabase = createClient()
 
-        // Get initial session
+        async function fetchOrCreateProfile(client: SupabaseClient, userId: string) {
+            const { data, error } = await client
+                .from('users')
+                .select('id, household_id')
+                .eq('id', userId)
+                .single()
+
+            if (error && error.code === 'PGRST116') {
+                const { data: newProfile } = await client
+                    .from('users')
+                    .insert({ id: userId })
+                    .select('id, household_id')
+                    .single()
+
+                setProfile(newProfile)
+            } else {
+                setProfile(data)
+            }
+        }
+
         supabase.auth.getUser().then(async ({ data: { user } }) => {
             setUser(user)
             if (user) {
-                await fetchOrCreateProfile(user.id)
+                await fetchOrCreateProfile(supabase, user.id)
             }
             setLoading(false)
         })
 
-        // Listen for auth changes
         const { data: { subscription } } = supabase.auth.onAuthStateChange(
-            async (event, session) => {
+            async (_event, session) => {
                 setUser(session?.user ?? null)
                 if (session?.user) {
-                    await fetchOrCreateProfile(session.user.id)
+                    await fetchOrCreateProfile(supabase, session.user.id)
                 } else {
                     setProfile(null)
                 }
@@ -40,30 +59,6 @@ export function useAuth() {
 
         return () => subscription.unsubscribe()
     }, [])
-
-    async function fetchOrCreateProfile(userId: string) {
-        const supabase = createClient()
-
-        // Try to fetch existing profile
-        const { data, error } = await supabase
-            .from('users')
-            .select('id, household_id')
-            .eq('id', userId)
-            .single()
-
-        if (error && error.code === 'PGRST116') {
-            // No profile exists, create one
-            const { data: newProfile } = await supabase
-                .from('users')
-                .insert({ id: userId })
-                .select('id, household_id')
-                .single()
-
-            setProfile(newProfile)
-        } else {
-            setProfile(data)
-        }
-    }
 
     return {
         user,

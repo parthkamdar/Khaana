@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { useRecipes, calculateMacros, TagFilter } from '@/features/recipes'
 import { useAddDishToSlot } from '../hooks/use-menu'
-import { type DayValue, type MealType, DAYS } from '../types'
+import { type DayValue, type MealType, type RecipeWithMacros, DAYS } from '../types'
 
 interface DishPickerDrawerProps {
     open: boolean
@@ -84,7 +84,7 @@ export function DishPickerDrawer({
                     </SheetTitle>
                 </SheetHeader>
 
-                {/* Search + Add New */}
+
                 <div className="flex gap-2 mb-4">
                     <div className="relative flex-1">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
@@ -105,7 +105,7 @@ export function DishPickerDrawer({
                     </Button>
                 </div>
 
-                {/* Tag Filter */}
+
                 <div className="mb-4">
                     <TagFilter
                         selectedTagIds={selectedTagIds}
@@ -113,86 +113,100 @@ export function DishPickerDrawer({
                     />
                 </div>
 
-                {/* Recipe List */}
+
                 <div className="overflow-auto h-[calc(100%-180px)] -mx-6 px-6">
-                    {isLoading ? (
-                        <p className="text-zinc-500 text-center py-8">Loading...</p>
-                    ) : filteredRecipes.length === 0 ? (
-                        <div className="text-center py-8">
-                            <p className="text-zinc-500">
-                                {recipes?.length === 0
-                                    ? 'No dishes yet. Create your first recipe!'
-                                    : 'No dishes match your search'}
-                            </p>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                className="mt-4"
-                                onClick={handleAddNew}
-                            >
-                                <Plus className="w-4 h-4 mr-1" />
-                                Add new dish
-                            </Button>
-                        </div>
-                    ) : (
-                        <div className="space-y-2">
-                            {filteredRecipes.map((recipe) => (
-                                <DishPickerItem
-                                    key={recipe.id}
-                                    recipe={recipe}
-                                    onSelect={() => handleSelectRecipe(recipe.id)}
-                                    onViewRecipe={() => {
-                                        onOpenChange(false)
-                                        router.push(`/recipes/${recipe.id}`)
-                                    }}
-                                    isAdding={addMutation.isPending}
-                                />
-                            ))}
-                        </div>
-                    )}
+                    <RecipeList
+                        isLoading={isLoading}
+                        recipes={filteredRecipes}
+                        hasRecipes={(recipes?.length ?? 0) > 0}
+                        isAdding={addMutation.isPending}
+                        onSelectRecipe={handleSelectRecipe}
+                        onViewRecipe={(recipeId) => {
+                            onOpenChange(false)
+                            router.push(`/recipes/${recipeId}`)
+                        }}
+                        onAddNew={handleAddNew}
+                    />
                 </div>
             </SheetContent>
         </Sheet>
     )
 }
 
-interface DishPickerItemProps {
-    recipe: {
-        id: string
-        name: string
-        image_url: string | null
-        recipe_ingredients: {
-            quantity_grams: number
-            ingredient: {
-                protein_per_100g: number | null
-                carbs_per_100g: number | null
-                fats_per_100g: number | null
-                fibre_per_100g: number | null
-            }
-        }[]
+interface RecipeListProps {
+    isLoading: boolean
+    recipes: DishPickerItemProps['recipe'][]
+    hasRecipes: boolean
+    isAdding: boolean
+    onSelectRecipe: (recipeId: string) => void
+    onViewRecipe: (recipeId: string) => void
+    onAddNew: () => void
+}
+
+function RecipeList({
+    isLoading,
+    recipes,
+    hasRecipes,
+    isAdding,
+    onSelectRecipe,
+    onViewRecipe,
+    onAddNew,
+}: RecipeListProps) {
+    if (isLoading) {
+        return <p className="text-zinc-500 text-center py-8">Loading...</p>
     }
+
+    if (recipes.length === 0) {
+        return (
+            <div className="text-center py-8">
+                <p className="text-zinc-500">
+                    {hasRecipes
+                        ? 'No dishes match your search'
+                        : 'No dishes yet. Create your first recipe!'}
+                </p>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-4"
+                    onClick={onAddNew}
+                >
+                    <Plus className="w-4 h-4 mr-1" />
+                    Add new dish
+                </Button>
+            </div>
+        )
+    }
+
+    return (
+        <div className="space-y-2">
+            {recipes.map((recipe) => (
+                <DishPickerItem
+                    key={recipe.id}
+                    recipe={recipe}
+                    onSelect={() => onSelectRecipe(recipe.id)}
+                    onViewRecipe={() => onViewRecipe(recipe.id)}
+                    isAdding={isAdding}
+                />
+            ))}
+        </div>
+    )
+}
+
+interface DishPickerItemProps {
+    recipe: RecipeWithMacros
     onSelect: () => void
     onViewRecipe: () => void
     isAdding: boolean
 }
 
 function DishPickerItem({ recipe, onSelect, onViewRecipe, isAdding }: DishPickerItemProps) {
-    const macros = calculateMacros(recipe.recipe_ingredients.map(ri => ({
-        quantity_grams: ri.quantity_grams,
-        ingredient: {
-            protein_per_100g: ri.ingredient.protein_per_100g,
-            carbs_per_100g: ri.ingredient.carbs_per_100g,
-            fats_per_100g: ri.ingredient.fats_per_100g,
-            fibre_per_100g: ri.ingredient.fibre_per_100g,
-        }
-    })))
+    const macros = calculateMacros(recipe.recipe_ingredients)
 
     return (
         <div
             onClick={onSelect}
             className="flex gap-3 bg-zinc-50 rounded-xl p-3 cursor-pointer hover:bg-zinc-100 transition-colors"
         >
-            {/* Image */}
             <div className="w-20 h-20 bg-zinc-200 rounded-lg flex-shrink-0 overflow-hidden">
                 {recipe.image_url ? (
                     <img
@@ -210,7 +224,6 @@ function DishPickerItem({ recipe, onSelect, onViewRecipe, isAdding }: DishPicker
                 )}
             </div>
 
-            {/* Content */}
             <div className="flex-1 min-w-0">
                 <h4 className="font-semibold text-sm truncate">{recipe.name}</h4>
                 <p className="text-xs text-zinc-500 mt-0.5">

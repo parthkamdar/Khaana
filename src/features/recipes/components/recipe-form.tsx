@@ -10,7 +10,6 @@ import { RichTextEditor } from '@/components/rich-text-editor'
 import { TagSelect } from './tag-select'
 import { IngredientPicker, type SelectedIngredient } from './ingredient-picker'
 import { useCreateRecipe, useUpdateRecipe, useRecipe } from '../hooks/use-recipes'
-import { type RecipeWithDetails } from '../types'
 import imageCompression from 'browser-image-compression'
 import { createClient } from '@/lib/supabase/client'
 
@@ -26,7 +25,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
     const createMutation = useCreateRecipe()
     const updateMutation = useUpdateRecipe()
 
-    // Form state
     const [name, setName] = useState('')
     const [description, setDescription] = useState('')
     const [imageUrl, setImageUrl] = useState<string | null>(null)
@@ -35,7 +33,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
     const [ingredients, setIngredients] = useState<SelectedIngredient[]>([])
     const [isSubmitting, setIsSubmitting] = useState(false)
 
-    // Populate form when editing
     useEffect(() => {
         if (existingRecipe) {
             setName(existingRecipe.name)
@@ -56,7 +53,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
         const file = e.target.files?.[0]
         if (file) {
             setImageFile(file)
-            // Preview
             const reader = new FileReader()
             reader.onload = (e) => setImageUrl(e.target?.result as string)
             reader.readAsDataURL(file)
@@ -68,7 +64,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
 
         const supabase = createClient()
 
-        // Compress image
         const compressed = await imageCompression(imageFile, {
             maxSizeMB: 0.5,
             maxWidthOrHeight: 1024,
@@ -98,7 +93,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
             )
 
             if (isEditing && recipeId) {
-                // Upload image first if changed
                 let finalImageUrl = imageUrl
                 if (imageFile) {
                     finalImageUrl = await uploadImage(recipeId)
@@ -120,12 +114,11 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
 
                 router.push(`/recipes/${recipeId}`)
             } else {
-                // Create recipe first to get ID
                 const recipe = await createMutation.mutateAsync({
                     recipe: {
                         name,
                         description,
-                        image_url: null, // Will update after upload
+                        image_url: null,
                     },
                     ingredients: validIngredients.map((ing) => ({
                         ingredient_id: ing.ingredient_id,
@@ -134,7 +127,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
                     tag_ids: selectedTagIds,
                 })
 
-                // Upload image if present
                 if (imageFile && recipe) {
                     const uploadedUrl = await uploadImage(recipe.id)
                     if (uploadedUrl) {
@@ -164,7 +156,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
 
     return (
         <form onSubmit={handleSubmit} className="min-h-screen pb-24">
-            {/* Header */}
             <div className="p-4 border-b">
                 <h1 className="text-xl font-semibold">
                     {isEditing ? 'Edit dish' : 'Add new dish'}
@@ -172,7 +163,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
             </div>
 
             <div className="p-4 space-y-6">
-                {/* Image Upload */}
                 <div>
                     <label
                         htmlFor="image"
@@ -201,7 +191,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
                     )}
                 </div>
 
-                {/* Name */}
                 <div>
                     <Label htmlFor="name">Name</Label>
                     <Input
@@ -214,7 +203,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
                     />
                 </div>
 
-                {/* Tags */}
                 <div>
                     <Label>Tags</Label>
                     <div className="mt-1">
@@ -225,7 +213,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
                     </div>
                 </div>
 
-                {/* Ingredients */}
                 <div>
                     <IngredientPicker
                         selectedIngredients={ingredients}
@@ -233,7 +220,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
                     />
                 </div>
 
-                {/* Description */}
                 <div>
                     <Label>Recipe description</Label>
                     <div className="mt-1">
@@ -246,7 +232,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
                 </div>
             </div>
 
-            {/* Footer Buttons */}
             <div className="fixed bottom-16 left-0 right-0 p-4 bg-white border-t flex gap-3">
                 <Button
                     type="button"

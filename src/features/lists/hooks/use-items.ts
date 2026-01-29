@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { createClient } from '@/lib/supabase/client'
+import { type ListWithItems } from '../types'
 import { listKeys } from './use-lists'
 
 export function useAddItem() {
@@ -34,23 +35,20 @@ export function useAddItem() {
             return data
         },
         onMutate: async ({ listId, text }) => {
-            // Cancel outgoing refetches
             await queryClient.cancelQueries({ queryKey: listKeys.detail(listId) })
-
-            // Snapshot previous value
             const previousList = queryClient.getQueryData(listKeys.detail(listId))
 
-            // Optimistically add item
-            queryClient.setQueryData(listKeys.detail(listId), (old: any) => {
+            queryClient.setQueryData(listKeys.detail(listId), (old: ListWithItems | undefined) => {
                 if (!old) return old
-                const maxPosition = old.items?.reduce(
-                    (max: number, item: any) => Math.max(max, item.position),
+                const items = old.items ?? []
+                const maxPosition = items.reduce(
+                    (max, item) => Math.max(max, item.position),
                     0
-                ) ?? 0
+                )
                 return {
                     ...old,
                     items: [
-                        ...(old.items ?? []),
+                        ...items,
                         {
                             id: `temp-${Date.now()}`,
                             list_id: listId,
@@ -65,8 +63,7 @@ export function useAddItem() {
 
             return { previousList }
         },
-        onError: (err, { listId }, context) => {
-            // Rollback on error
+        onError: (_err, { listId }, context) => {
             if (context?.previousList) {
                 queryClient.setQueryData(listKeys.detail(listId), context.previousList)
             }

@@ -45,17 +45,14 @@ export function MenuView({ onOpenDishPicker }: MenuViewProps) {
 
     return (
         <div className="flex flex-col h-full">
-            {/* Header */}
             <div className="p-4 border-b">
                 <h1 className="text-xl font-semibold">Meal Plan</h1>
             </div>
 
-            {/* Day Tabs */}
             <div className="p-4 pb-0">
                 <DayTabs selectedDay={selectedDay} onSelectDay={setSelectedDay} />
             </div>
 
-            {/* Content */}
             <div className="flex-1 overflow-auto p-4">
                 <MealSection
                     title="Lunch"

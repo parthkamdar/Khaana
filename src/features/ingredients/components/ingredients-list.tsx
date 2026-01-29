@@ -2,12 +2,12 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { Search, Plus, Pencil, Trash2 } from 'lucide-react'
-import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { type Ingredient } from '../types'
 import { useIngredients, useCreateIngredient, useUpdateIngredient, useDeleteIngredient } from '../hooks/use-ingredients'
 import { IngredientSheet } from './ingredient-sheet'
-import { type Ingredient } from '../types'
-import { cn } from '@/lib/utils'
 
 interface SwipeableRowProps {
     ingredient: Ingredient
@@ -24,7 +24,6 @@ function SwipeableRow({ ingredient, isOpen, onOpen, onClose, onEdit, onDelete }:
     const startX = useRef<number | null>(null)
     const isClick = useRef(true)
 
-    // Snap open/closed based on isOpen prop or drag end
     useEffect(() => {
         if (!isDragging) {
             setOffset(isOpen ? -100 : 0)
@@ -32,8 +31,6 @@ function SwipeableRow({ ingredient, isOpen, onOpen, onClose, onEdit, onDelete }:
     }, [isOpen, isDragging])
 
     const handleStart = (clientX: number) => {
-        // If another row is open, close it (handled by parent logic typically, but we can just track start)
-        // If THIS row is open, we might be dragging to close. 
         startX.current = clientX
         setIsDragging(true)
         isClick.current = true
@@ -42,29 +39,18 @@ function SwipeableRow({ ingredient, isOpen, onOpen, onClose, onEdit, onDelete }:
     const handleMove = (clientX: number) => {
         if (startX.current === null) return
 
-        const currentX = clientX
-        const delta = currentX - startX.current
+        const delta = clientX - startX.current
 
-        // Track total movement to distinguish click vs drag
         if (Math.abs(delta) > 5) {
             isClick.current = false
         }
 
-        // Logic:
-        // If closed (isOpen=false): allow negative delta (left swipe) up to -100
-        // If open (isOpen=true): allow positive delta (right swipe) up to 100 which brings it back to 0
-
         if (!isOpen) {
-            // Swiping left to open
             if (delta < 0) {
                 setOffset(Math.max(delta, -100))
             }
         } else {
-            // Swiping right to close
             if (delta > 0) {
-                setOffset(Math.max(-100 + delta, -100)) // start at -100, add delta
-                // actually easier: target is 0. current is -100.
-                // -100 + delta. Max 0.
                 setOffset(Math.min(-100 + delta, 0))
             }
         }
@@ -75,17 +61,16 @@ function SwipeableRow({ ingredient, isOpen, onOpen, onClose, onEdit, onDelete }:
         setIsDragging(false)
         startX.current = null
 
-        // Threshold to snap
+        const SNAP_THRESHOLD = -50
+
         if (!isOpen) {
-            // Opening
-            if (offset < -50) {
+            if (offset < SNAP_THRESHOLD) {
                 onOpen()
             } else {
                 setOffset(0)
             }
         } else {
-            // Closing
-            if (offset > -50) { // e.g. -40 is > -50. Closer to 0.
+            if (offset > SNAP_THRESHOLD) {
                 onClose()
             } else {
                 setOffset(-100)
@@ -93,12 +78,10 @@ function SwipeableRow({ ingredient, isOpen, onOpen, onClose, onEdit, onDelete }:
         }
     }
 
-    // Touch handlers
     const onTouchStart = (e: React.TouchEvent) => handleStart(e.touches[0].clientX)
     const onTouchMove = (e: React.TouchEvent) => handleMove(e.touches[0].clientX)
     const onTouchEnd = () => handleEnd()
 
-    // Mouse handlers (simple fallback)
     const onMouseDown = (e: React.MouseEvent) => handleStart(e.clientX)
     const onMouseMove = (e: React.MouseEvent) => {
         if (isDragging) handleMove(e.clientX)
@@ -110,7 +93,6 @@ function SwipeableRow({ ingredient, isOpen, onOpen, onClose, onEdit, onDelete }:
         if (isDragging) handleEnd()
     }
 
-    // Prevent click if we dragged
     const onClick = (e: React.MouseEvent) => {
         if (!isClick.current) {
             e.stopPropagation()
@@ -120,7 +102,6 @@ function SwipeableRow({ ingredient, isOpen, onOpen, onClose, onEdit, onDelete }:
 
     return (
         <div className="relative overflow-hidden border-b border-zinc-100 last:border-0">
-            {/* Action buttons - positioned on the right, behind the row */}
             <div className="absolute right-0 top-0 bottom-0 flex items-center gap-1 px-2 bg-zinc-50 z-0">
                 <Button
                     size="icon"
@@ -146,7 +127,6 @@ function SwipeableRow({ ingredient, isOpen, onOpen, onClose, onEdit, onDelete }:
                 </Button>
             </div>
 
-            {/* Swipeable row content */}
             <div
                 className={cn(
                     "relative z-10 grid grid-cols-[1fr_repeat(4,3.5rem)] gap-2 items-center py-3 px-4 bg-white transition-transform touch-pan-y",
@@ -177,7 +157,6 @@ export function IngredientsList() {
     const [sheetOpen, setSheetOpen] = useState(false)
     const [editingIngredient, setEditingIngredient] = useState<Ingredient | null>(null)
 
-    // Track which row is swiped open
     const [swipedId, setSwipedId] = useState<string | null>(null)
 
     const { data: ingredients, isLoading, error } = useIngredients()
@@ -224,11 +203,8 @@ export function IngredientsList() {
         setEditingIngredient(null)
     }
 
-    // Close swipe when clicking anywhere else
     const handleContainerClick = () => {
-        if (swipedId) {
-            setSwipedId(null)
-        }
+        if (swipedId) setSwipedId(null)
     }
 
     if (isLoading) {
@@ -241,7 +217,6 @@ export function IngredientsList() {
 
     return (
         <div className="flex flex-col h-full bg-white" onClick={handleContainerClick}>
-            {/* Header */}
             <div className="flex items-center justify-between p-4 bg-white z-20">
                 <h1 className="text-xl font-semibold">Ingredients</h1>
                 <Button onClick={handleAdd} size="sm" className="rounded-full">
@@ -250,7 +225,6 @@ export function IngredientsList() {
                 </Button>
             </div>
 
-            {/* Search */}
             <div className="px-4 pb-4 bg-white z-20">
                 <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
@@ -263,7 +237,6 @@ export function IngredientsList() {
                 </div>
             </div>
 
-            {/* List Header */}
             <div className="grid grid-cols-[1fr_repeat(4,3.5rem)] gap-2 px-4 py-2 bg-zinc-50 border-y border-zinc-100 text-xs font-semibold text-zinc-500 uppercase tracking-wider z-20">
                 <div className="pl-1">Name</div>
                 <div className="text-left">Protein</div>
@@ -272,7 +245,6 @@ export function IngredientsList() {
                 <div className="text-left">Fibre</div>
             </div>
 
-            {/* List Body */}
             <div className="flex-1 overflow-auto">
                 {filteredIngredients?.map((ingredient) => (
                     <SwipeableRow
@@ -291,7 +263,6 @@ export function IngredientsList() {
                 )}
             </div>
 
-            {/* Sheet */}
             <IngredientSheet
                 open={sheetOpen}
                 onOpenChange={(open) => {

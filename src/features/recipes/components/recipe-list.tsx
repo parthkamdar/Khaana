@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import React, { useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { Plus, Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
@@ -20,12 +20,10 @@ export function RecipeList() {
         if (!recipes) return []
 
         return recipes.filter((recipe) => {
-            // Search filter
             const matchesSearch = recipe.name
                 .toLowerCase()
                 .includes(search.toLowerCase())
 
-            // Tag filter (if any tags selected, recipe must have at least one)
             const matchesTags =
                 selectedTagIds.length === 0 ||
                 recipe.recipe_tags.some((rt) => selectedTagIds.includes(rt.tag.id))
@@ -50,9 +48,34 @@ export function RecipeList() {
         )
     }
 
+    function renderRecipeGrid(): React.ReactNode {
+        if (isLoading) {
+            return <p className="text-zinc-500">Loading...</p>
+        }
+
+        if (filteredRecipes.length === 0) {
+            return (
+                <div className="text-center py-12">
+                    <p className="text-zinc-500">
+                        {recipes?.length === 0
+                            ? 'No dishes yet. Add your first recipe!'
+                            : 'No dishes match your filters'}
+                    </p>
+                </div>
+            )
+        }
+
+        return (
+            <div className="grid grid-cols-2 gap-3">
+                {filteredRecipes.map((recipe) => (
+                    <RecipeCard key={recipe.id} recipe={recipe} />
+                ))}
+            </div>
+        )
+    }
+
     return (
         <div className="flex flex-col h-full">
-            {/* Header */}
             <div className="flex items-center justify-between p-4">
                 <h1 className="text-xl font-semibold">Dishes</h1>
                 <Button
@@ -65,7 +88,6 @@ export function RecipeList() {
                 </Button>
             </div>
 
-            {/* Search */}
             <div className="px-4 pb-3">
                 <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
@@ -78,7 +100,6 @@ export function RecipeList() {
                 </div>
             </div>
 
-            {/* Tag Filter */}
             <div className="px-4 pb-4">
                 <TagFilter
                     selectedTagIds={selectedTagIds}
@@ -86,25 +107,8 @@ export function RecipeList() {
                 />
             </div>
 
-            {/* Recipe Grid */}
             <div className="flex-1 overflow-auto px-4 pb-4">
-                {isLoading ? (
-                    <p className="text-zinc-500">Loading...</p>
-                ) : filteredRecipes.length === 0 ? (
-                    <div className="text-center py-12">
-                        <p className="text-zinc-500">
-                            {recipes?.length === 0
-                                ? 'No dishes yet. Add your first recipe!'
-                                : 'No dishes match your filters'}
-                        </p>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-2 gap-3">
-                        {filteredRecipes.map((recipe) => (
-                            <RecipeCard key={recipe.id} recipe={recipe} />
-                        ))}
-                    </div>
-                )}
+                {renderRecipeGrid()}
             </div>
         </div>
     )

@@ -2,7 +2,7 @@
 
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { type MealSlotWithDishes, type MealType } from '../types'
+import { type MealSlotWithDishes } from '../types'
 import { MealMacroSummary } from './meal-macro-summary'
 import { MealDishCard } from './meal-dish-card'
 
