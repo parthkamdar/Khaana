@@ -1,36 +1,140 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🍜 Khaana - Weekly Meal Planner
+
+A PWA meal planning app for Indian households. Plan macro-conscious weekly meals, manage recipes, and organize grocery lists.
+
+## Features
+
+- **🥗 Ingredients** — Pre-seeded database of 83 Indian cooking ingredients with macro info (protein, carbs, fats, fibre per 100g)
+- **🍛 Recipes** — Store recipes with photos, ingredients, rich text descriptions, and auto-calculated macros
+- **📅 Weekly Menu** — Plan lunch & dinner for Mon-Sat with cumulative macro tracking
+- **📝 Lists** — General purpose checklists with auto-delete for checked items after 24 hours
+- **📱 PWA** — Installable on mobile, works offline with cached data
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|------------|
+| Framework | Next.js 16 (App Router) |
+| Language | TypeScript |
+| Styling | Tailwind CSS + shadcn/ui |
+| State | React Query + Zustand |
+| Backend | Supabase (Auth, DB, Storage) |
+| Rich Text | Tiptap |
+| PWA | Serwist |
+| Hosting | Vercel |
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
 
+- Node.js 18+
+- pnpm
+- Supabase account (free tier works)
+
+### Installation
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# Clone the repo
+git clone https://github.com/your-username/khaana.git
+cd khaana
+
+# Install dependencies
+pnpm install
+
+# Set up environment variables
+cp .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Environment Variables
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Create `.env.local` with:
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Database Setup
 
-## Learn More
+1. Create a new Supabase project
+2. Run the SQL migrations in `supabase/migrations/` (or set up via Supabase dashboard)
+3. Create a storage bucket called `recipe-images` (public)
+4. Configure auth:
+   - Enable Email provider with Magic Links
+   - Set Site URL to your domain
+   - Add redirect URLs for `/auth/callback`
 
-To learn more about Next.js, take a look at the following resources:
+### Development
+```bash
+# Start dev server
+pnpm dev
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# Type check
+pnpm typecheck
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+# Lint
+pnpm lint
 
-## Deploy on Vercel
+# Build for production
+pnpm build
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+# Start production server
+pnpm start
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Regenerate Types
+
+After schema changes, regenerate Supabase types:
+```bash
+supabase gen types typescript --project-id YOUR_PROJECT_ID > src/lib/supabase/types.ts
+```
+
+## Project Structure
+
+```
+src/
+├── app/                    # Next.js App Router
+│   ├── (dashboard)/        # Protected routes with bottom nav
+│   │   ├── menu/           # Weekly meal planner
+│   │   ├── lists/          # Checklists
+│   │   ├── recipes/        # Recipe CRUD
+│   │   └── ingredients/    # Ingredients list
+│   ├── login/              # Auth page
+│   ├── setup/              # Household creation
+│   └── offline/            # PWA offline fallback
+├── components/
+│   ├── ui/                 # shadcn/ui components
+│   └── ...                 # Shared components
+├── features/               # Feature modules
+│   ├── auth/
+│   ├── ingredients/
+│   ├── recipes/
+│   ├── menu/
+│   └── lists/
+└── lib/
+    ├── supabase/           # Supabase clients + types
+    └── utils.ts
+```
+
+## Deployment
+
+### Vercel
+
+1. Connect your GitHub repo to Vercel
+2. Add environment variables in Vercel dashboard
+3. Deploy
+
+### Supabase Configuration
+Update these in Supabase Dashboard → Authentication → URL Configuration:
+
+- **Site URL**: `https://your-app.vercel.app`
+- **Redirect URLs**:
+  - `http://localhost:3000/auth/callback`
+  - `https://your-app.vercel.app/auth/callback`
+
+## Documentation
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) — Technical architecture and database schema
+- [AGENTS.md](AGENTS.md) — Development conventions
+- [CHANGELOG.md](CHANGELOG.md) — Version history
+
+## License
+MIT

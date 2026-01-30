@@ -25,6 +25,12 @@ Use this skill when working on Khaana-specific business logic: macro calculation
 - Calculated dynamically for recipes based on ingredient quantities
 - Aggregated at daily and weekly levels
 
+### PWA Structure
+- Manifest: `public/manifest.json`
+- Service Worker: `src/app/sw.ts` (Serwist)
+- Offline Page: `src/app/offline/page.tsx`
+- Icons: `public/icons/`
+
 ---
 
 ## Data Types
@@ -51,6 +57,19 @@ export interface Ingredient {
   is_preseeded: boolean
 }
 
+export interface Tag {
+  id: string
+  name: string
+  emoji: string | null
+  sort_order: number | null
+}
+
+export interface RecipeTag {
+  recipe_id: string
+  tag_id: string
+  tag: Tag // joined
+}
+
 export interface RecipeIngredient {
   ingredient: Ingredient
   quantity_grams: number
@@ -69,6 +88,7 @@ export interface Recipe {
 
 export interface RecipeWithIngredients extends Recipe {
   ingredients: RecipeIngredient[]
+  tags: Tag[]
   macros: Macros  // computed
 }
 
@@ -91,6 +111,21 @@ export interface WeekMenu {
   endDate: Date    // Sunday
   days: DayMenu[]
   macros: Macros   // computed sum of all days
+}
+
+export interface List {
+  id: string
+  title: string
+  description: string | null
+}
+
+export interface ListItem {
+  id: string
+  list_id: string
+  text: string
+  is_checked: boolean
+  checked_at: string | null // ISO timestamp
+  position: number
 }
 ```
 

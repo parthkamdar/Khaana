@@ -4,6 +4,19 @@
 
 Khaana is a Progressive Web App for weekly meal planning with macro tracking, designed for Indian households with employed cooks.
 
+## Tech Stack
+
+| Layer | Technology |
+|-------|------------|
+| Framework | Next.js 16.1.4 (App Router) |
+| Language | TypeScript (strict) |
+| Styling | Tailwind CSS + shadcn/ui (New York style, Zinc palette) |
+| State | React Query (server) + Zustand (UI) |
+| Backend | Supabase (Auth, DB, Storage) |
+| Rich Text | Tiptap |
+| PWA | Serwist |
+| Build | webpack |
+
 ---
 
 ## Data Models
@@ -19,49 +32,72 @@ Khaana is a Progressive Web App for weekly meal planning with macro tracking, de
 │ name            │       │ quantity_grams        │       │ name            │
 │ protein_per_100g│       │ created_at            │       │ image_url       │
 │ carbs_per_100g  │       └───────────────────────┘       │ description     │
-│ fat_per_100g    │                                       │ instructions    │
-│ fiber_per_100g  │                                       │ prep_time_mins  │
-│ is_preset       │                                       │ last_made_at    │
-│ created_at      │                                       │ times_made      │
-└─────────────────┘                                       │ created_at      │
-                                                          └─────────────────┘
-                                                               │
-                                                               │
-┌─────────────────┐       ┌─────────────────────┐              │
-│   households    │       │    menu_items       │              │
-├─────────────────┤       ├─────────────────────┤              │
-│ id (PK)         │──────<│ household_id (FK)   │              │
-│ name            │       │ recipe_id (FK)      │>─────────────┘
-│ created_at      │       │ menu_date           │
-└─────────────────┘       │ meal_type (enum)    │  ┌─────────────────┐
-        │                 │ created_at          │  │     lists       │
-        │                 └─────────────────────┘  ├─────────────────┤
-        │                                          │ id (PK)         │
-        │                 ┌─────────────────────┐  │ household_id    │
-        │                 │    list_items       │  │ title           │
-        │                 ├─────────────────────┤  │ description     │
-        └────────────────<│ list_id (FK)        │>─│ created_at      │
-                          │ text                │  └─────────────────┘
-                          │ is_checked          │
-                          │ sort_order          │
-                          │ created_at          │
+│ fats_per_100g   │                                       │ last_made_at    │
+│ fibre_per_100g  │       ┌───────────────────────┐       │ times_made      │
+│ is_preseeded    │       │      recipe_tags      │       │ created_at      │
+│ created_at      │       ├───────────────────────┤       └─────────────────┘
+└─────────────────┘       │ recipe_id (FK)        │                │
+                          │ tag_id (FK)           │>───────────────┘
+                          └───────────────────────┘
+                                      │
+                                      ▼
+                          ┌───────────────────────┐
+                          │         tags          │
+                          ├───────────────────────┤
+                          │ id (PK)               │
+                          │ name                  │
+                          │ emoji                 │
+                          │ sort_order            │
+                          └───────────────────────┘
+
+┌─────────────────┐       ┌─────────────────────┐
+│   households    │       │    weekly_plans     │
+├─────────────────┤       ├─────────────────────┤
+│ id (PK)         │──────<│ household_id (FK)   │
+│ name            │       │ week_start          │
+│ created_at      │       │ created_at          │
+└─────────────────┘       └─────────────────────┘
+        │                            │
+        │                            ▼
+        │                 ┌─────────────────────┐
+        │                 │     meal_slots      │
+        │                 ├─────────────────────┤
+        │                 │ weekly_plan_id (FK) │
+        │                 │ day                 │
+        │                 │ meal_type           │
+        │                 └─────────────────────┘
+        │                            │
+        │                            ▼
+        │                 ┌─────────────────────┐
+        │                 │     meal_dishes     │
+        │                 ├─────────────────────┤
+        │                 │ meal_slot_id (FK)   │
+        └─────────────────│ recipe_id (FK)      │
+                          │ position            │
                           └─────────────────────┘
+
+┌─────────────────┐       ┌─────────────────────┐
+│     lists       │       │       items         │
+├─────────────────┤       ├─────────────────────┤
+│ id (PK)         │──────<│ list_id (FK)        │
+│ household_id    │       │ text                │
+│ title           │       │ is_checked          │
+│ description     │       │ checked_at          │
+│ created_at      │       │ position            │
+└─────────────────┘       └─────────────────────┘
 
 ┌─────────────────┐
 │     users       │
 ├─────────────────┤
 │ id (PK)         │  ← Supabase Auth
 │ household_id    │
-│ email           │
 │ created_at      │
 └─────────────────┘
 ```
 
 ### Enums
 
-```sql
-CREATE TYPE meal_type AS ENUM ('lunch', 'dinner');
-```
+No native database enums used; strings used for `meal_type` ('lunch', 'dinner').
 
 ---
 
@@ -87,11 +123,11 @@ CREATE TABLE ingredients (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   household_id UUID REFERENCES households(id),
   name TEXT NOT NULL,
-  protein_per_100g NUMERIC(6,2) DEFAULT 0,
-  carbs_per_100g NUMERIC(6,2) DEFAULT 0,
-  fats_per_100g NUMERIC(6,2) DEFAULT 0,
-  fibre_per_100g NUMERIC(6,2) DEFAULT 0,
-  is_preseeded BOOLEAN DEFAULT false,  -- true for seeded data
+  protein_per_100g NUMERIC DEFAULT 0,
+  carbs_per_100g NUMERIC DEFAULT 0,
+  fats_per_100g NUMERIC DEFAULT 0,
+  fibre_per_100g NUMERIC DEFAULT 0,
+  is_preseeded BOOLEAN DEFAULT false,
   created_at TIMESTAMPTZ DEFAULT now(),
   UNIQUE(household_id, name)
 );
@@ -103,10 +139,25 @@ CREATE TABLE recipes (
   name TEXT NOT NULL,
   image_url TEXT,
   description TEXT,
-  instructions TEXT,
-  prep_time_mins INTEGER,
-  last_made_at DATE,
+  last_made_at TIMESTAMPTZ,
   times_made INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- tags
+CREATE TABLE tags (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  emoji TEXT,
+  sort_order INTEGER,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- recipe_tags (junction)
+CREATE TABLE recipe_tags (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  recipe_id UUID NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+  tag_id UUID NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
@@ -115,7 +166,7 @@ CREATE TABLE recipe_ingredients (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   recipe_id UUID NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
   ingredient_id UUID NOT NULL REFERENCES ingredients(id),
-  quantity_grams NUMERIC(8,2) NOT NULL,
+  quantity_grams NUMERIC NOT NULL,
   created_at TIMESTAMPTZ DEFAULT now(),
   UNIQUE(recipe_id, ingredient_id)
 );
@@ -156,13 +207,14 @@ CREATE TABLE lists (
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
--- list_items
-CREATE TABLE list_items (
+-- items (grocery list items)
+CREATE TABLE items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   list_id UUID NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
   text TEXT NOT NULL,
   is_checked BOOLEAN DEFAULT false,
-  sort_order INTEGER DEFAULT 0,
+  checked_at TIMESTAMPTZ,
+  position INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ DEFAULT now()
 );
 ```
@@ -199,32 +251,31 @@ Sum of all 14 meals (7 days × 2 meals).
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
 │  ┌─────────────┐    ┌─────────────┐    ┌─────────────┐         │
-│  │   /menu     │    │  /dishes    │    │   /lists    │         │
+│  │   /menu     │    │  /recipes   │    │   /lists    │         │
 │  │  (default)  │    │             │    │             │         │
 │  └──────┬──────┘    └──────┬──────┘    └──────┬──────┘         │
 │         │                  │                  │                 │
-│  Weekly Calendar     Dish Gallery       List of Lists          │
+│  Weekly Calendar     Recipe Gallery     List of Lists          │
 │  - Day rows          - Grid view        - Grocery              │
 │  - Lunch/Dinner      - Search/filter    - Custom lists         │
 │  - Daily macros      - Frequency badge                         │
 │         │                  │                  │                 │
 │         ▼                  ▼                  ▼                 │
 │  ┌─────────────┐    ┌─────────────┐    ┌─────────────┐         │
-│  │ Dish Picker │    │/dishes/[id] │    │/lists/[id]  │         │
+│  │Recipe Picker│    │/recipes/[id]│    │/lists/[id]  │         │
 │  │  (modal)    │    │             │    │             │         │
 │  └─────────────┘    └─────────────┘    └─────────────┘         │
-│                     Dish Detail         List Detail            │
+│                     Recipe Detail       List Detail            │
 │                     - Photo             - Checklist            │
 │                     - Ingredients       - Add/remove items     │
-│                     - Instructions                             │
 │                     - Macros                                   │
 │                            │                                   │
 │                            ▼                                   │
 │                     ┌─────────────┐                            │
-│                     │/dishes/new  │                            │
-│                     │/dishes/edit │                            │
+│                     │/recipes/new │                            │
+│                     │/recipes/edit│                            │
 │                     └─────────────┘                            │
-│                     Add/Edit Dish                              │
+│                     Add/Edit Recipe                            │
 │                     - Photo upload                             │
 │                     - Ingredient picker                        │
 │                     - Rich text editor                         │
@@ -239,7 +290,7 @@ Sum of all 14 meals (7 days × 2 meals).
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
 
-Bottom Navigation: [ Menu ] [ Dishes ] [ Lists ] [ Settings ]
+Bottom Navigation: [ Menu ] [ Recipes ] [ Lists ] [ Settings ]
 ```
 
 ---
@@ -250,30 +301,30 @@ Bottom Navigation: [ Menu ] [ Dishes ] [ Lists ] [ Settings ]
 ```
 1. Open app → lands on /menu (current week)
 2. See Mon-Sun with Lunch/Dinner slots
-3. Tap empty slot → Dish Picker modal opens
-4. Search or browse dishes → select one
+3. Tap empty slot → Recipe Picker modal opens
+4. Search or browse recipes → select one
 5. Slot fills, daily macros update
 6. Repeat for all 14 slots
 7. View weekly macro summary at top
 ```
 
-### Flow 2: Adding a New Dish
+### Flow 2: Adding a New Recipe
 ```
-1. Navigate to /dishes
-2. Tap "Add Dish" button
+1. Navigate to /recipes
+2. Tap "Add Recipe" button
 3. Enter name, upload photo (compressed client-side)
 4. Add ingredients:
    a. Search ingredient database
    b. If not found, add custom ingredient with macros
    c. Enter quantity in grams
 5. Add description/instructions (rich text)
-6. Save → redirects to dish detail
+6. Save → redirects to recipe detail
 ```
 
 ### Flow 3: Grocery List from Menu
 ```
 1. On /menu, tap "Generate Grocery List"
-2. System aggregates all ingredients from week's dishes
+2. System aggregates all ingredients from week's recipes
 3. Creates new list with ingredient names + total quantities
 4. User can check off items while shopping
 ```
@@ -290,7 +341,23 @@ Bottom Navigation: [ Menu ] [ Dishes ] [ Lists ] [ Settings ]
 | Image compression | Client-side (browser-image-compression) | Reduce storage, stay in free tier |
 | Ingredient data | Pre-seeded + user additions | No AI API costs |
 | Offline support | PWA + React Query persistence | Works without connection |
-| Menu history | Keep old menu_items, query by date | Can reference past weeks |
+| Menu history | Query by date | Can reference past weeks |
+
+---
+
+## PWA Configuration
+
+- Manifest: public/manifest.json
+- Service Worker: src/app/sw.ts (Serwist)
+- Icons: public/icons/ (192x192, 512x512)
+- Offline page: src/app/offline/page.tsx
+
+Caching Strategy:
+- API (Supabase): NetworkFirst, 24h cache
+- Images: CacheFirst, 30 days
+- Fonts: CacheFirst, 1 year
+
+Build command: `pnpm build` (uses --webpack flag)
 
 ---
 
@@ -336,7 +403,7 @@ For MVP, direct Supabase client calls are sufficient. Server routes only needed 
 
 ## Performance Considerations
 
-1. **Menu page**: Single query with joins for week's recipes + ingredients
-2. **Recipe list**: Paginated, 20 items per load
-3. **Images**: Lazy load, blur placeholder via next/image
-4. **Ingredient search**: Client-side filter on pre-loaded list (typically <500 items)
+1. **Menu page**: Server action to fetch week's recipes + ingredients
+2. **Recipe list**: Infinite scroll, 20 items per load
+3. **Images**: Next.js Image optimization
+4. **Ingredient search**: Client-side filter on pre-loaded list
