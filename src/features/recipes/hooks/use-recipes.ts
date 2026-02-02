@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { createClient } from '@/lib/supabase/client'
-import { type RecipeWithDetails, type RecipeInsert, type RecipeUpdate } from '../types'
+import { type RecipeWithDetails, type RecipeInsert, type RecipeUpdate, type RecipeSummary } from '../types'
 
 export const recipeKeys = {
     all: ['recipes'] as const,
@@ -19,6 +19,23 @@ const RECIPE_WITH_DETAILS_QUERY = `
     )
 ` as const
 
+const RECIPE_LIST_QUERY = `
+    id,
+    name,
+    image_url,
+    protein_total,
+    carbs_total,
+    fats_total,
+    fibre_total,
+    calories,
+    description,
+    created_at,
+    household_id,
+    recipe_tags (
+        tag:tags (*)
+    )
+` as const
+
 export function useRecipes() {
     return useQuery({
         queryKey: recipeKeys.list(),
@@ -26,12 +43,13 @@ export function useRecipes() {
             const supabase = createClient()
             const { data, error } = await supabase
                 .from('recipes')
-                .select(RECIPE_WITH_DETAILS_QUERY)
+                .select(RECIPE_LIST_QUERY)
                 .order('created_at', { ascending: false })
 
             if (error) throw error
-            return data as RecipeWithDetails[]
+            return data as RecipeSummary[]
         },
+        staleTime: 5 * 60 * 1000, // 5 minutes
     })
 }
 
@@ -50,6 +68,7 @@ export function useRecipe(id: string) {
             return data as RecipeWithDetails
         },
         enabled: !!id,
+        staleTime: 5 * 60 * 1000, // 5 minutes
     })
 }
 

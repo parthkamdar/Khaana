@@ -26,6 +26,12 @@ export interface RecipeWithDetails extends Recipe {
     }[]
 }
 
+export interface RecipeSummary extends Recipe {
+    recipe_tags: {
+        tag: Tag
+    }[]
+}
+
 export interface Macros {
     protein: number
     carbs: number
