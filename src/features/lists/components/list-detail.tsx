@@ -1,9 +1,9 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
-import { useList } from '../hooks/use-lists'
+import { useList, useDeleteOldCheckedItems } from '../hooks/use-lists'
 import { useAddItem, useUpdateItem, useToggleItem, useDeleteItem } from '../hooks/use-items'
 import { ListItem } from './list-item'
 import { AddItemInput } from './add-item-input'
@@ -20,6 +20,11 @@ export function ListDetail({ id }: ListDetailProps) {
     const updateMutation = useUpdateItem()
     const toggleMutation = useToggleItem()
     const deleteMutation = useDeleteItem()
+    const deleteOldItems = useDeleteOldCheckedItems(id)
+
+    useEffect(() => {
+        deleteOldItems.mutate()
+    }, [])
 
     const { uncheckedItems, checkedItems } = useMemo(() => {
         if (!list?.items) return { uncheckedItems: [], checkedItems: [] }

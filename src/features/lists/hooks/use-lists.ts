@@ -29,15 +29,6 @@ export function useList(id: string) {
         queryKey: listKeys.detail(id),
         queryFn: async () => {
             const supabase = createClient()
-
-            const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
-            await supabase
-                .from('items')
-                .delete()
-                .eq('list_id', id)
-                .not('checked_at', 'is', null)
-                .lt('checked_at', twentyFourHoursAgo)
-
             const { data, error } = await supabase
                 .from('lists')
                 .select('*, items (*)')
@@ -48,6 +39,30 @@ export function useList(id: string) {
             return data
         },
         enabled: !!id,
+        staleTime: 2 * 60 * 1000, // 2 minutes
+    })
+}
+
+export function useDeleteOldCheckedItems(listId: string) {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: async () => {
+            const supabase = createClient()
+            const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+
+            const { error } = await supabase
+                .from('items')
+                .delete()
+                .eq('list_id', listId)
+                .eq('is_checked', true)
+                .lt('checked_at', cutoff)
+
+            if (error) throw error
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: listKeys.detail(listId) })
+        },
     })
 }
 

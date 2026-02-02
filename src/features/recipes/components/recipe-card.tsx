@@ -1,25 +1,33 @@
 'use client'
 
 import Link from 'next/link'
-import { type RecipeWithDetails } from '../types'
-import { calculateMacros } from '../utils/calculate-macros'
+import Image from 'next/image'
+import { type Recipe } from '../types'
 
 interface RecipeCardProps {
-    recipe: RecipeWithDetails
+    recipe: Recipe
 }
 
 export function RecipeCard({ recipe }: RecipeCardProps) {
-    const macros = calculateMacros(recipe.recipe_ingredients)
+    const macros = {
+        protein: recipe.protein_total ?? 0,
+        carbs: recipe.carbs_total ?? 0,
+        fats: recipe.fats_total ?? 0,
+        fibre: recipe.fibre_total ?? 0,
+        calories: recipe.calories ?? 0,
+    }
 
     return (
         <Link href={`/recipes/${recipe.id}`} className="block">
             <div className="bg-white rounded-xl border border-zinc-200 overflow-hidden hover:shadow-md transition-shadow">
                 <div className="aspect-[4/3] bg-zinc-100 relative">
                     {recipe.image_url ? (
-                        <img
+                        <Image
                             src={recipe.image_url}
                             alt={recipe.name}
-                            className="w-full h-full object-cover"
+                            fill
+                            className="object-cover"
+                            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                         />
                     ) : (
                         <div className="w-full h-full flex items-center justify-center">

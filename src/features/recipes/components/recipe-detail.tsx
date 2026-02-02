@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import Image from 'next/image'
 import { ArrowLeft, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useRecipe, useDeleteRecipe, calculateMacros } from '../'
@@ -43,10 +44,13 @@ export function RecipeDetail({ id }: RecipeDetailProps) {
         <div className="min-h-screen pb-20">
             <div className="relative h-64 bg-zinc-200">
                 {recipe.image_url ? (
-                    <img
+                    <Image
                         src={recipe.image_url}
                         alt={recipe.name}
-                        className="w-full h-full object-cover"
+                        fill
+                        className="object-cover"
+                        sizes="100vw"
+                        priority
                     />
                 ) : (
                     <div className="w-full h-full flex items-center justify-center">
