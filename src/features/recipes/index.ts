@@ -1,5 +1,5 @@
 // Types
-export type { Recipe, RecipeWithDetails, RecipeIngredientWithDetails, Tag, Macros } from './types'
+export type { Recipe, RecipeWithDetails, RecipeWithMacros, RecipeSummary, RecipeIngredientWithDetails, Tag, Macros } from './types'
 
 // Hooks
 export { useRecipes, useRecipe, useCreateRecipe, useUpdateRecipe, useDeleteRecipe, recipeKeys } from './hooks/use-recipes'

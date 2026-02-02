@@ -6,9 +6,9 @@ import { Search, Plus } from 'lucide-react'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { useRecipes, calculateMacros, TagFilter } from '@/features/recipes'
+import { useRecipes, TagFilter, type RecipeSummary } from '@/features/recipes'
 import { useAddDishToSlot } from '../hooks/use-menu'
-import { type DayValue, type MealType, type RecipeWithMacros, DAYS } from '../types'
+import { type DayValue, type MealType, DAYS } from '../types'
 
 interface DishPickerDrawerProps {
     open: boolean
@@ -193,14 +193,20 @@ function RecipeList({
 }
 
 interface DishPickerItemProps {
-    recipe: RecipeWithMacros
+    recipe: RecipeSummary
     onSelect: () => void
     onViewRecipe: () => void
     isAdding: boolean
 }
 
 function DishPickerItem({ recipe, onSelect, onViewRecipe, isAdding }: DishPickerItemProps) {
-    const macros = calculateMacros(recipe.recipe_ingredients)
+    const macros = {
+        protein: recipe.protein_total ?? 0,
+        carbs: recipe.carbs_total ?? 0,
+        fats: recipe.fats_total ?? 0,
+        fibre: recipe.fibre_total ?? 0,
+        calories: recipe.calories ?? 0,
+    }
 
     return (
         <div

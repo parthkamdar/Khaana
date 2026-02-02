@@ -39,3 +39,5 @@ export interface Macros {
     fibre: number
     calories: number
 }
+
+export type RecipeWithMacros = RecipeWithDetails

@@ -2,10 +2,10 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
-import { type Recipe } from '../types'
+import { type RecipeSummary } from '../types'
 
 interface RecipeCardProps {
-    recipe: Recipe
+    recipe: RecipeSummary
 }
 
 export function RecipeCard({ recipe }: RecipeCardProps) {
