@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import Link from 'next/link'
 import { Eye, EyeOff } from 'lucide-react' // for password toggle
 
 export default function LoginPage() {
@@ -15,6 +16,18 @@ export default function LoginPage() {
     const [showPassword, setShowPassword] = useState(false)
     const [error, setError] = useState('')
     const [loading, setLoading] = useState(false)
+
+    const searchParams = useSearchParams()
+    const [successMessage, setSuccessMessage] = useState('')
+
+    useEffect(() => {
+        const message = searchParams.get('message')
+        if (message) {
+            setSuccessMessage(message)
+            // Clear message after 5 seconds
+            setTimeout(() => setSuccessMessage(''), 5000)
+        }
+    }, [searchParams])
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -52,6 +65,12 @@ export default function LoginPage() {
                         Sign in to your account
                     </p>
                 </div>
+
+                {successMessage && (
+                    <div className="rounded-md bg-green-500/10 p-3 text-sm text-green-500">
+                        {successMessage}
+                    </div>
+                )}
 
                 <form onSubmit={handleLogin} className="space-y-6">
                     {error && (
@@ -108,23 +127,19 @@ export default function LoginPage() {
                         {loading ? 'Signing in...' : 'Sign In'}
                     </Button>
 
-                    {/* Placeholder links for Phase 2 */}
-                    <div className="text-center text-sm text-muted-foreground">
+                    <div className="text-center text-sm text-muted-foreground space-y-2">
                         <p>
-                            Forgot password?{' '}
-                            <span className="text-muted-foreground/50 cursor-not-allowed">
-                                Coming soon
-                            </span>
+                            <Link href="/forgot-password" className="text-primary hover:underline">
+                                Forgot password?
+                            </Link>
                         </p>
-                        <p className="mt-2">
+                        <p>
                             Don't have an account?{' '}
-                            <span className="text-muted-foreground/50 cursor-not-allowed">
-                                Coming soon
-                            </span>
+                            <Link href="/signup" className="text-primary hover:underline">
+                                Sign up
+                            </Link>
                         </p>
                     </div>
                 </form>
-            </div>
-        </div>
-    )
+                )
 }
