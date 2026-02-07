@@ -1,68 +1,128 @@
 'use client'
 
 import { useState } from 'react'
-
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Eye, EyeOff } from 'lucide-react' // for password toggle
 
 export default function LoginPage() {
+    const router = useRouter()
     const [email, setEmail] = useState('')
+    const [password, setPassword] = useState('')
+    const [showPassword, setShowPassword] = useState(false)
+    const [error, setError] = useState('')
     const [loading, setLoading] = useState(false)
-    const [message, setMessage] = useState<string | null>(null)
 
-    async function handleLogin(e: React.FormEvent) {
+    const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault()
+        setError('')
         setLoading(true)
-        setMessage(null)
 
-        const supabase = createClient()
-        const { error } = await supabase.auth.signInWithOtp({
-            email,
-            options: {
-                emailRedirectTo: `${window.location.origin}/auth/callback`,
-            },
-        })
+        try {
+            const supabase = createClient()
+            const { data, error: authError } = await supabase.auth.signInWithPassword({
+                email,
+                password,
+            })
 
-        setMessage(error ? error.message : 'Check your email for the login link!')
-        setLoading(false)
+            if (authError) {
+                setError(authError.message)
+                return
+            }
+
+            // Redirect to home (will redirect to /menu via page.tsx)
+            router.push('/')
+            router.refresh()
+        } catch (err) {
+            setError('An unexpected error occurred')
+        } finally {
+            setLoading(false)
+        }
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50">
-            <div className="max-w-md w-full space-y-8 p-8 bg-white rounded-lg shadow">
-                <div>
-                    <h1 className="text-2xl font-bold text-center">Khaana</h1>
-                    <p className="mt-2 text-center text-gray-600">
-                        Sign in to plan your meals
+        <div className="flex min-h-screen items-center justify-center">
+            <div className="w-full max-w-md space-y-8 px-4">
+                <div className="text-center">
+                    <h1 className="text-3xl font-bold">Welcome to Khaana</h1>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                        Sign in to your account
                     </p>
                 </div>
 
-                <form onSubmit={handleLogin} className="mt-8 space-y-6">
-                    <div>
-                        <label htmlFor="email" className="block text-sm font-medium">
-                            Email address
-                        </label>
-                        <input
+                <form onSubmit={handleLogin} className="space-y-6">
+                    {error && (
+                        <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                            {error}
+                        </div>
+                    )}
+
+                    <div className="space-y-2">
+                        <Label htmlFor="email">Email</Label>
+                        <Input
                             id="email"
                             type="email"
-                            required
+                            placeholder="you@example.com"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-zinc-500"
-                            placeholder="you@example.com"
+                            required
+                            disabled={loading}
                         />
                     </div>
 
-                    <button
-                        type="submit"
-                        disabled={loading}
-                        className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-zinc-900 hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-zinc-500 disabled:opacity-50"
-                    >
-                        {loading ? 'Sending...' : 'Send magic link'}
-                    </button>
+                    <div className="space-y-2">
+                        <Label htmlFor="password">Password</Label>
+                        <div className="relative">
+                            <Input
+                                id="password"
+                                type={showPassword ? 'text' : 'password'}
+                                placeholder="••••••••"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                required
+                                disabled={loading}
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword(!showPassword)}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                disabled={loading}
+                            >
+                                {showPassword ? (
+                                    <EyeOff className="h-4 w-4" />
+                                ) : (
+                                    <Eye className="h-4 w-4" />
+                                )}
+                            </button>
+                        </div>
+                    </div>
 
-                    {message && (
-                        <p className="text-sm text-center text-gray-600">{message}</p>
-                    )}
+                    <Button
+                        type="submit"
+                        className="w-full"
+                        disabled={loading}
+                    >
+                        {loading ? 'Signing in...' : 'Sign In'}
+                    </Button>
+
+                    {/* Placeholder links for Phase 2 */}
+                    <div className="text-center text-sm text-muted-foreground">
+                        <p>
+                            Forgot password?{' '}
+                            <span className="text-muted-foreground/50 cursor-not-allowed">
+                                Coming soon
+                            </span>
+                        </p>
+                        <p className="mt-2">
+                            Don't have an account?{' '}
+                            <span className="text-muted-foreground/50 cursor-not-allowed">
+                                Coming soon
+                            </span>
+                        </p>
+                    </div>
                 </form>
             </div>
         </div>
