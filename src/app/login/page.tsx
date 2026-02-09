@@ -7,24 +7,23 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import Link from 'next/link'
-import { Eye, EyeOff } from 'lucide-react' // for password toggle
+import { Eye, EyeOff } from 'lucide-react'
 
 export default function LoginPage() {
     const router = useRouter()
+    const searchParams = useSearchParams()
+
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [showPassword, setShowPassword] = useState(false)
     const [error, setError] = useState('')
     const [loading, setLoading] = useState(false)
-
-    const searchParams = useSearchParams()
     const [successMessage, setSuccessMessage] = useState('')
 
     useEffect(() => {
         const message = searchParams.get('message')
         if (message) {
             setSuccessMessage(message)
-            // Clear message after 5 seconds
             setTimeout(() => setSuccessMessage(''), 5000)
         }
     }, [searchParams])
@@ -46,7 +45,6 @@ export default function LoginPage() {
                 return
             }
 
-            // Redirect to home (will redirect to /menu via page.tsx)
             router.push('/')
             router.refresh()
         } catch (err) {
@@ -66,13 +64,13 @@ export default function LoginPage() {
                     </p>
                 </div>
 
-                {successMessage && (
-                    <div className="rounded-md bg-green-500/10 p-3 text-sm text-green-500">
-                        {successMessage}
-                    </div>
-                )}
-
                 <form onSubmit={handleLogin} className="space-y-6">
+                    {successMessage && (
+                        <div className="rounded-md bg-green-500/10 p-3 text-sm text-green-500">
+                            {successMessage}
+                        </div>
+                    )}
+
                     {error && (
                         <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
                             {error}
@@ -126,20 +124,22 @@ export default function LoginPage() {
                     >
                         {loading ? 'Signing in...' : 'Sign In'}
                     </Button>
-
-                    <div className="text-center text-sm text-muted-foreground space-y-2">
-                        <p>
-                            <Link href="/forgot-password" className="text-primary hover:underline">
-                                Forgot password?
-                            </Link>
-                        </p>
-                        <p>
-                            Don't have an account?{' '}
-                            <Link href="/signup" className="text-primary hover:underline">
-                                Sign up
-                            </Link>
-                        </p>
-                    </div>
                 </form>
-                )
+
+                <div className="text-center text-sm text-muted-foreground space-y-2">
+                    <p>
+                        <Link href="/forgot-password" className="text-primary hover:underline">
+                            Forgot password?
+                        </Link>
+                    </p>
+                    <p>
+                        Don't have an account?{' '}
+                        <Link href="/signup" className="text-primary hover:underline">
+                            Sign up
+                        </Link>
+                    </p>
+                </div>
+            </div>
+        </div>
+    )
 }

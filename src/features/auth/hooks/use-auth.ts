@@ -115,3 +115,25 @@ export function useSignup() {
         },
     })
 }
+
+export function useLogout() {
+    const router = useRouter()
+
+    return useMutation({
+        mutationFn: async () => {
+            const supabase = createClient()
+            const { error } = await supabase.auth.signOut()
+
+            if (error) {
+                throw error
+            }
+        },
+        onSuccess: () => {
+            router.push('/login')
+            router.refresh()
+        },
+        onError: (error) => {
+            console.error('Logout error:', error)
+        },
+    })
+}

@@ -213,6 +213,13 @@ export default function InviteAcceptPage() {
                     </p>
                 </div>
 
+                {/* BACK TO LOGIN LINK - ABOVE FORM */}
+                <div className="text-center text-sm mb-4">
+                    <Link href="/login" className="text-muted-foreground hover:text-primary">
+                        ← Already have an account? Login
+                    </Link>
+                </div>
+
                 {error && (
                     <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
                         {error}

@@ -2,133 +2,126 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { Eye, EyeOff, ArrowLeft, ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import { useSignup } from '@/features/auth/hooks/use-auth'
-
-interface SignupData {
-    // Step 1: Account
-    name: string
-    email: string
-    password: string
-    confirmPassword: string
-
-    // Step 2: Household
-    householdName: string
-
-    // Step 3: Invites
-    invites: string[] // Array of email addresses
-}
 
 const STORAGE_KEY = 'khaana-signup-data'
 
 export default function SignupPage() {
     const router = useRouter()
     const [step, setStep] = useState(1)
-    const [loading, setLoading] = useState(false)
-    const [error, setError] = useState('')
 
-    // Initialize from localStorage or defaults
-    const [formData, setFormData] = useState<SignupData>(() => {
+    // Step 1 state
+    const [name, setName] = useState('')
+    const [email, setEmail] = useState('')
+    const [password, setPassword] = useState('')
+    const [confirmPassword, setConfirmPassword] = useState('')
+    const [showPassword, setShowPassword] = useState(false)
+
+    // Step 2 state
+    const [householdName, setHouseholdName] = useState('')
+
+    // Step 3 state
+    const [invites, setInvites] = useState<string[]>([''])
+
+    const [error, setError] = useState('')
+    const [loading, setLoading] = useState(false)
+
+    // Load from localStorage on mount
+    useEffect(() => {
         if (typeof window !== 'undefined') {
-            const saved = localStorage.getItem(STORAGE_KEY)
-            if (saved) {
-                return JSON.parse(saved)
+            const savedStep1 = localStorage.getItem('signup_step1')
+            if (savedStep1) {
+                const data = JSON.parse(savedStep1)
+                setName(data.name || '')
+                setEmail(data.email || '')
+                setPassword(data.password || '')
+                setConfirmPassword(data.confirmPassword || '')
+            }
+
+            const savedStep2 = localStorage.getItem('signup_step2')
+            if (savedStep2) {
+                const data = JSON.parse(savedStep2)
+                setHouseholdName(data.householdName || '')
             }
         }
-        return {
-            name: '',
-            email: '',
-            password: '',
-            confirmPassword: '',
-            householdName: '',
-            invites: [''],
-        }
-    })
+    }, [])
 
-    // Save to localStorage on every change
-    useEffect(() => {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(formData))
-    }, [formData])
-
-    const updateField = (field: keyof SignupData, value: any) => {
-        setFormData(prev => ({ ...prev, [field]: value }))
-        setError('')
-    }
-
-    const addInviteField = () => {
-        setFormData(prev => ({
-            ...prev,
-            invites: [...prev.invites, ''],
-        }))
-    }
-
-    const removeInviteField = (index: number) => {
-        setFormData(prev => ({
-            ...prev,
-            invites: prev.invites.filter((_, i) => i !== index),
-        }))
-    }
-
-    const updateInvite = (index: number, value: string) => {
-        setFormData(prev => ({
-            ...prev,
-            invites: prev.invites.map((email, i) => (i === index ? value : email)),
-        }))
-    }
-
-    // Validation for each step
     const validateStep1 = () => {
-        if (!formData.name.trim()) {
+        if (!name.trim()) {
             setError('Name is required')
             return false
         }
-        if (!formData.email.trim() || !formData.email.includes('@')) {
+        if (!email.trim() || !email.includes('@')) {
             setError('Valid email is required')
             return false
         }
-        if (formData.password.length < 8) {
+        if (password.length < 8) {
             setError('Password must be at least 8 characters')
             return false
         }
-        if (formData.password !== formData.confirmPassword) {
+        if (password !== confirmPassword) {
             setError('Passwords do not match')
             return false
         }
         return true
     }
 
-    const validateStep2 = () => {
-        if (!formData.householdName.trim()) {
-            setError('Household name is required')
-            return false
-        }
-        return true
-    }
-
-    const validateStep3 = () => {
-        // Invites are optional, but if provided must be valid emails
-        const validEmails = formData.invites.filter(e => e.trim())
-        for (const email of validEmails) {
-            if (!email.includes('@')) {
-                setError(`Invalid email: ${email}`)
-                return false
-            }
-        }
-        return true
-    }
-
-    const handleNext = () => {
+    const handleNextStep1 = async () => {
         setError('')
 
-        if (step === 1 && validateStep1()) {
-            setStep(2)
-        } else if (step === 2 && validateStep2()) {
-            setStep(3)
+        if (!validateStep1()) {
+            return
         }
+
+        setLoading(true)
+
+        try {
+            // CHECK IF EMAIL EXISTS - MOVED TO STEP 1
+            const supabase = createClient()
+            // @ts-ignore - RPC types might not be fully updated
+            const { data: emailExists, error: rpcError } = await supabase.rpc(
+                'check_email_exists',
+                { user_email: email }
+            )
+
+            if (rpcError) {
+                console.error('RPC error:', rpcError)
+                setError('Error checking email. Please try again.')
+                return
+            }
+
+            if (emailExists) {
+                setError('This email is already registered. Please login instead.')
+                return
+            }
+
+            // Email is available - proceed to Step 2
+            localStorage.setItem('signup_step1', JSON.stringify({ name, email, password, confirmPassword }))
+            setStep(2)
+        } catch (err) {
+            console.error('Email check error:', err)
+            setError('An unexpected error occurred')
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    const handleNextStep2 = () => {
+        setError('')
+
+        if (!householdName.trim()) {
+            setError('Household name is required')
+            return
+        }
+
+        localStorage.setItem('signup_step2', JSON.stringify({ householdName }))
+        setStep(3)
     }
 
     const handleBack = () => {
@@ -136,31 +129,97 @@ export default function SignupPage() {
         setError('')
     }
 
-    const signupMutation = useSignup()
+    // Additional helpers for invites
+    const addInviteField = () => {
+        setInvites(prev => [...prev, ''])
+    }
 
-    const handleSubmit = async () => {
-        if (!validateStep3()) return
+    const removeInviteField = (index: number) => {
+        setInvites(prev => prev.filter((_, i) => i !== index))
+    }
 
-        setLoading(true)
+    const updateInvite = (index: number, value: string) => {
+        setInvites(prev => prev.map((item, i) => (i === index ? value : item)))
+    }
+
+    const handleSignup = async (e: React.FormEvent) => {
+        e.preventDefault()
         setError('')
+        setLoading(true)
 
         try {
-            await signupMutation.mutateAsync({
-                name: formData.name,
-                email: formData.email,
-                password: formData.password,
-                householdName: formData.householdName,
-                invites: formData.invites,
+            const supabase = createClient()
+
+            // NO EMAIL CHECK HERE - Already done in Step 1
+
+            // Create auth user
+            const { data: authData, error: signUpError } = await supabase.auth.signUp({
+                email,
+                password,
+                options: {
+                    data: {
+                        name,
+                    },
+                },
             })
 
-            // Clear localStorage on success
-            localStorage.removeItem(STORAGE_KEY)
+            if (signUpError) throw signUpError
+            if (!authData.user) throw new Error('No user returned from signup')
 
-            // User is now logged in, redirect to home
+            // Create household
+            const { data: household, error: householdError } = await supabase
+                .from('households')
+                .insert({ name: householdName })
+                .select()
+                .single()
+
+            if (householdError) throw householdError
+
+            // Update users table
+            const { error: userError } = await supabase
+                .from('users')
+                .upsert({
+                    id: authData.user!.id,
+                    name,
+                    household_id: household.id,
+                })
+
+            if (userError) throw userError
+
+            // Insert invites
+            const validInvites = invites.filter(
+                (invite) => invite.trim() && invite.includes('@')
+            )
+
+            if (validInvites.length > 0) {
+                const inviteRecords = validInvites.map((inviteEmail) => ({
+                    household_id: household.id,
+                    email: inviteEmail.trim(),
+                    invited_by: authData.user!.id,
+                    expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+                }))
+
+                const { error: invitesError } = await supabase
+                    .from('invites')
+                    .insert(inviteRecords)
+
+                if (invitesError) {
+                    console.error('Error creating invites:', invitesError)
+                    // Don't fail signup if invites fail
+                }
+            }
+
+            // Clear localStorage
+            localStorage.removeItem('signup_step1')
+            localStorage.removeItem('signup_step2')
+            localStorage.removeItem('signup_step3')
+
+            // Redirect to home
             router.push('/')
             router.refresh()
         } catch (err: any) {
-            setError(err.message || 'Signup failed. Please try again.')
+            console.error('Signup error:', err)
+            setError(err.message || 'An unexpected error occurred')
         } finally {
             setLoading(false)
         }
@@ -171,21 +230,24 @@ export default function SignupPage() {
             <div className="w-full max-w-md space-y-8 px-4">
                 {/* Header */}
                 <div className="text-center">
-                    <h1 className="text-3xl font-bold">Create Account</h1>
+                    <h1 className="text-3xl font-bold">Create Your Account</h1>
                     <p className="mt-2 text-sm text-muted-foreground">
-                        Step {step} of 3
+                        Join Khaana to start meal planning
                     </p>
                 </div>
 
+                {/* Back to Login */}
+                <div className="text-center text-sm">
+                    <Link href="/login" className="text-muted-foreground hover:text-primary">
+                        ← Back to login
+                    </Link>
+                </div>
+
                 {/* Progress Bar */}
-                <div className="flex gap-2">
-                    {[1, 2, 3].map(s => (
-                        <div
-                            key={s}
-                            className={`h-2 flex-1 rounded-full ${s <= step ? 'bg-primary' : 'bg-muted'
-                                }`}
-                        />
-                    ))}
+                <div className="flex items-center gap-2">
+                    <div className={`h-2 flex-1 rounded ${step >= 1 ? 'bg-primary' : 'bg-muted'}`} />
+                    <div className={`h-2 flex-1 rounded ${step >= 2 ? 'bg-primary' : 'bg-muted'}`} />
+                    <div className={`h-2 flex-1 rounded ${step >= 3 ? 'bg-primary' : 'bg-muted'}`} />
                 </div>
 
                 {/* Error Message */}
@@ -195,17 +257,17 @@ export default function SignupPage() {
                     </div>
                 )}
 
-                {/* Step 1: Account Info */}
+                {/* Step 1: Personal Info */}
                 {step === 1 && (
-                    <div className="space-y-4">
+                    <div className="space-y-6">
                         <div className="space-y-2">
-                            <Label htmlFor="name">Full Name</Label>
+                            <Label htmlFor="name">Name</Label>
                             <Input
                                 id="name"
-                                type="text"
-                                value={formData.name}
-                                onChange={e => updateField('name', e.target.value)}
                                 placeholder="John Doe"
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                required
                                 disabled={loading}
                             />
                         </div>
@@ -215,60 +277,72 @@ export default function SignupPage() {
                             <Input
                                 id="email"
                                 type="email"
-                                value={formData.email}
-                                onChange={e => updateField('email', e.target.value)}
                                 placeholder="you@example.com"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                required
                                 disabled={loading}
                             />
                         </div>
 
                         <div className="space-y-2">
                             <Label htmlFor="password">Password</Label>
-                            <Input
-                                id="password"
-                                type="password"
-                                value={formData.password}
-                                onChange={e => updateField('password', e.target.value)}
-                                placeholder="••••••••"
-                                disabled={loading}
-                            />
-                            <p className="text-xs text-muted-foreground">
-                                At least 8 characters
-                            </p>
+                            <div className="relative">
+                                <Input
+                                    id="password"
+                                    type={showPassword ? 'text' : 'password'}
+                                    placeholder="••••••••"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    required
+                                    disabled={loading}
+                                    minLength={8}
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2"
+                                    disabled={loading}
+                                >
+                                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                </button>
+                            </div>
                         </div>
 
                         <div className="space-y-2">
                             <Label htmlFor="confirmPassword">Confirm Password</Label>
                             <Input
                                 id="confirmPassword"
-                                type="password"
-                                value={formData.confirmPassword}
-                                onChange={e => updateField('confirmPassword', e.target.value)}
+                                type={showPassword ? 'text' : 'password'}
                                 placeholder="••••••••"
+                                value={confirmPassword}
+                                onChange={(e) => setConfirmPassword(e.target.value)}
+                                required
                                 disabled={loading}
+                                minLength={8}
                             />
                         </div>
 
                         <Button
-                            onClick={handleNext}
+                            onClick={handleNextStep1}
                             className="w-full"
                             disabled={loading}
                         >
-                            Next <ArrowRight className="ml-2 h-4 w-4" />
+                            {loading ? 'Checking...' : 'Next'}
                         </Button>
                     </div>
                 )}
 
                 {/* Step 2: Household Info */}
                 {step === 2 && (
-                    <div className="space-y-4">
+                    <div className="space-y-6">
                         <div className="space-y-2">
                             <Label htmlFor="householdName">Household Name</Label>
                             <Input
                                 id="householdName"
                                 type="text"
-                                value={formData.householdName}
-                                onChange={e => updateField('householdName', e.target.value)}
+                                value={householdName}
+                                onChange={e => setHouseholdName(e.target.value)}
                                 placeholder="Smith Family"
                                 disabled={loading}
                             />
@@ -287,7 +361,7 @@ export default function SignupPage() {
                                 <ArrowLeft className="mr-2 h-4 w-4" /> Back
                             </Button>
                             <Button
-                                onClick={handleNext}
+                                onClick={handleNextStep2}
                                 className="flex-1"
                                 disabled={loading}
                             >
@@ -299,7 +373,7 @@ export default function SignupPage() {
 
                 {/* Step 3: Invite Members */}
                 {step === 3 && (
-                    <div className="space-y-4">
+                    <div className="space-y-6">
                         <div className="space-y-2">
                             <Label>Invite Household Members (Optional)</Label>
                             <p className="text-xs text-muted-foreground">
@@ -307,16 +381,16 @@ export default function SignupPage() {
                             </p>
                         </div>
 
-                        {formData.invites.map((email, index) => (
+                        {invites.map((inviteEmail, index) => (
                             <div key={index} className="flex gap-2">
                                 <Input
                                     type="email"
-                                    value={email}
+                                    value={inviteEmail}
                                     onChange={e => updateInvite(index, e.target.value)}
                                     placeholder="member@example.com"
                                     disabled={loading}
                                 />
-                                {formData.invites.length > 1 && (
+                                {invites.length > 1 && (
                                     <Button
                                         variant="outline"
                                         size="icon"
@@ -348,7 +422,7 @@ export default function SignupPage() {
                                 <ArrowLeft className="mr-2 h-4 w-4" /> Back
                             </Button>
                             <Button
-                                onClick={handleSubmit}
+                                onClick={handleSignup}
                                 className="flex-1"
                                 disabled={loading}
                             >
@@ -357,13 +431,6 @@ export default function SignupPage() {
                         </div>
                     </div>
                 )}
-
-                {/* Footer */}
-                <div className="text-center text-sm">
-                    <Link href="/login" className="text-primary hover:underline">
-                        Already have an account? Sign in
-                    </Link>
-                </div>
             </div>
         </div>
     )
