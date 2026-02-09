@@ -1,69 +1,139 @@
-'use client'
-
-import type { SupabaseClient, User } from '@supabase/supabase-js'
-import { useEffect, useState } from 'react'
-
+import { useMutation } from '@tanstack/react-query'
 import { createClient } from '@/lib/supabase/client'
+import { useRouter } from 'next/navigation'
 
-interface UserProfile {
-    id: string
-    household_id: string | null
+interface SignupData {
+    name: string
+    email: string
+    password: string
+    householdName: string
+    invites: string[] // Email addresses
 }
 
-export function useAuth() {
-    const [user, setUser] = useState<User | null>(null)
-    const [profile, setProfile] = useState<UserProfile | null>(null)
-    const [loading, setLoading] = useState(true)
+export function useSignup() {
+    const router = useRouter()
 
-    useEffect(() => {
-        const supabase = createClient()
+    return useMutation({
+        mutationFn: async (data: SignupData) => {
+            const supabase = createClient()
 
-        async function fetchOrCreateProfile(client: SupabaseClient, userId: string) {
-            const { data, error } = await client
-                .from('users')
-                .select('id, household_id')
-                .eq('id', userId)
+            // Step 1: Check if email already exists in a household
+            // Note: This requires the `check_email_exists` RPC function to be created in Supabase
+            const { data: existingUser } = await supabase.rpc('check_email_exists', {
+                user_email: data.email
+            })
+
+            if (existingUser) {
+                throw new Error('This email is already registered. Please sign in instead.')
+            }
+
+            // Step 2: Create auth user (this will fail if email exists in auth but not caught by check above)
+            const { data: authData, error: authError } = await supabase.auth.signUp({
+                email: data.email,
+                password: data.password,
+                options: {
+                    data: {
+                        name: data.name, // Store in user metadata as backup
+                    },
+                },
+            })
+
+            if (authError) {
+                // Check if it's a duplicate email error
+                if (authError.message.includes('already registered')) {
+                    throw new Error('This email is already registered. Please sign in instead.')
+                }
+                throw authError
+            }
+
+            if (!authData.user) {
+                throw new Error('Failed to create user account')
+            }
+
+            const userId = authData.user.id
+
+            // Step 3: Create household
+            const { data: household, error: householdError } = await supabase
+                .from('households')
+                .insert({
+                    name: data.householdName,
+                })
+                .select()
                 .single()
 
-            if (error && error.code === 'PGRST116') {
-                const { data: newProfile } = await client
-                    .from('users')
-                    .insert({ id: userId })
-                    .select('id, household_id')
-                    .single()
-
-                setProfile(newProfile)
-            } else {
-                setProfile(data)
+            if (householdError || !household) {
+                throw new Error('Failed to create household: ' + (householdError?.message || 'Unknown error'))
             }
-        }
 
-        supabase.auth.getUser().then(async ({ data: { user } }) => {
-            setUser(user)
-            if (user) {
-                await fetchOrCreateProfile(supabase, user.id)
+            // Step 4: Create/update users table entry
+            // We upsert because the user might have been created by trigger if one exists,
+            // but here we are explicitly linking to the new household.
+            const { error: userError } = await supabase
+                .from('users')
+                .upsert({
+                    id: userId,
+                    name: data.name,
+                    household_id: household.id,
+                })
+
+            if (userError) {
+                throw new Error('Failed to link user to household: ' + userError.message)
             }
-            setLoading(false)
-        })
 
-        const { data: { subscription } } = supabase.auth.onAuthStateChange(
-            async (_event, session) => {
-                setUser(session?.user ?? null)
-                if (session?.user) {
-                    await fetchOrCreateProfile(supabase, session.user.id)
-                } else {
-                    setProfile(null)
+            // Step 5: Send invites (filter out empty emails)
+            const validInvites = data.invites
+                .map(email => email.trim())
+                .filter(email => email && email.includes('@'))
+
+            if (validInvites.length > 0) {
+                const inviteRecords = validInvites.map(email => ({
+                    household_id: household.id,
+                    email: email,
+                    invited_by: userId,
+                    // token is generated by default/trigger or we should generate it?
+                    // The schema has `token` as required string in Insert type.
+                    // Let's assume database default or we need to generate it.
+                    // If we look at `types.ts`, `token` is optional in Insert? No, let's check.
+                    // In types.ts: `token?: string` in Insert. So it's optional, likely has a default gen_random_uuid() or similar.
+                    // Wait, if it's optional in Insert, we don't need to provide it.
+                }))
+
+                const { error: invitesError } = await supabase
+                    .from('invites')
+                    .insert(inviteRecords)
+
+                // Don't fail signup if invites fail, just log it
+                if (invitesError) {
+                    console.error('Failed to send some invites:', invitesError)
                 }
             }
-        )
 
-        return () => subscription.unsubscribe()
-    }, [])
+            return { user: authData.user, household }
+        },
+        onError: (error: Error) => {
+            console.error('Signup error:', error)
+        },
+    })
+}
 
-    return {
-        user,
-        profile,
-        loading,
-        hasHousehold: !!profile?.household_id,
-    }
+export function useLogout() {
+    const router = useRouter()
+
+    return useMutation({
+        mutationFn: async () => {
+            const supabase = createClient()
+            const { error } = await supabase.auth.signOut()
+
+            if (error) {
+                throw error
+            }
+        },
+        onSuccess: () => {
+            router.push('/login')
+            router.refresh()
+        },
+        onError: (error) => {
+            console.error('Logout error:', error)
+        },
+    })
 }
