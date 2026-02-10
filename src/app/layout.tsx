@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { SpeedInsights } from "@vercel/speed-insights/next"
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { PWAProvider } from "@/components/pwa-provider";
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: Props) {
       >
         <PWAProvider>
           <Providers>{children}</Providers>
+          <SpeedInsights />
         </PWAProvider>
       </body>
     </html>
