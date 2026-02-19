@@ -1,14 +1,23 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { Search, Plus } from 'lucide-react'
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
-import { useRecipes, TagFilter, type RecipeSummary } from '@/features/recipes'
+import {
+    useRecipes,
+    useToggleFavorite,
+    type RecipeSummary
+} from '@/features/recipes'
+import { useTags } from '@/features/recipes/hooks/use-tags'
 import { useAddDishToSlot } from '../hooks/use-menu'
-import { type DayValue, type MealType, DAYS } from '../types'
+import { type DayValue, type MealType } from '../types'
+
+import { BottomSheet } from '@/components/ui1/bottom-sheet'
+import { SearchInput } from '@/components/ui1/search-input'
+import { IconButton } from '@/components/ui1/icon-button'
+import { SortMenu, type SortOption } from '@/components/ui1/sort-menu'
+import { Chip } from '@/components/ui1/chip'
+import { DishCard } from '@/components/ui1/dish-card'
+import { IconSort } from '@/components/ui1/icons'
 
 interface DishPickerDrawerProps {
     open: boolean
@@ -25,32 +34,65 @@ export function DishPickerDrawer({
     day,
     mealType,
 }: DishPickerDrawerProps) {
-    const router = useRouter()
+    // 1. State
     const [search, setSearch] = useState('')
     const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
+    const [sortOption, setSortOption] = useState<SortOption>('alphabetical')
+    const [isSortMenuOpen, setIsSortMenuOpen] = useState(false)
+    const sortAnchorRef = useRef<HTMLButtonElement>(null)
 
-    const { data: recipes, isLoading } = useRecipes()
+    // 2. Data
+    const { data: recipes, isLoading: isLoadingRecipes } = useRecipes()
+    const { data: tags, isLoading: isLoadingTags } = useTags()
+
+    // Mutations
     const addMutation = useAddDishToSlot()
+    const toggleFavoriteMutation = useToggleFavorite()
 
+    // 3. Derived Helpers
+    const mostLovedTag = useMemo(() =>
+        tags?.find(t => t.name.toLowerCase() === 'most loved'),
+        [tags])
+
+    // 4. Filtering & Sorting
     const filteredRecipes = useMemo(() => {
         if (!recipes) return []
 
-        return recipes
-            .filter((recipe) => {
-                const matchesSearch = recipe.name
-                    .toLowerCase()
-                    .includes(search.toLowerCase())
+        let result = recipes.filter((recipe) => {
+            // Search
+            const matchesSearch = recipe.name.toLowerCase().includes(search.toLowerCase())
 
-                const matchesTags =
-                    selectedTagIds.length === 0 ||
-                    recipe.recipe_tags.some((rt) => selectedTagIds.includes(rt.tag.id))
+            // Tags (OR logic)
+            const matchesTags = selectedTagIds.length === 0 ||
+                recipe.recipe_tags.some(rt => selectedTagIds.includes(rt.tag.id))
 
-                return matchesSearch && matchesTags
-            })
-            .sort((a, b) => a.name.localeCompare(b.name))
-    }, [recipes, search, selectedTagIds])
+            return matchesSearch && matchesTags
+        })
 
-    const handleSelectRecipe = async (recipeId: string) => {
+        // Sort
+        result = [...result].sort((a, b) => {
+            switch (sortOption) {
+                case 'alphabetical':
+                    return a.name.localeCompare(b.name)
+                case 'protein':
+                    return (b.protein_total ?? 0) - (a.protein_total ?? 0)
+                case 'recent':
+                    // last_made_at desc (nulls last)
+                    if (!a.last_made_at && !b.last_made_at) return 0
+                    if (!a.last_made_at) return 1
+                    if (!b.last_made_at) return -1
+                    return new Date(b.last_made_at).getTime() - new Date(a.last_made_at).getTime()
+                default:
+                    return 0
+            }
+        })
+
+        return result
+    }, [recipes, search, selectedTagIds, sortOption])
+
+
+    // 5. Handlers
+    const handleAddDish = async (recipeId: string) => {
         await addMutation.mutateAsync({
             planId,
             day,
@@ -58,195 +100,128 @@ export function DishPickerDrawer({
             recipeId,
         })
         onOpenChange(false)
+        setSearch('')
+        setSelectedTagIds([])
+    }
+
+    const handleToggleFavorite = (recipe: RecipeSummary) => {
+        if (!mostLovedTag) return
+
+        const isFavorite = recipe.recipe_tags.some(rt => rt.tag.id === mostLovedTag.id)
+
+        toggleFavoriteMutation.mutate({
+            recipeId: recipe.id,
+            tagId: mostLovedTag.id,
+            isFavorite
+        })
     }
 
     const handleTagToggle = (tagId: string) => {
-        setSelectedTagIds((prev) =>
-            prev.includes(tagId)
-                ? prev.filter((id) => id !== tagId)
-                : [...prev, tagId]
-        )
+        setSelectedTagIds(prev => {
+            if (prev.includes(tagId)) {
+                return prev.filter(id => id !== tagId)
+            }
+            return [...prev, tagId]
+        })
     }
 
-    const handleAddNew = () => {
-        onOpenChange(false)
-        router.push('/recipes/new')
+    const handleClearTags = () => {
+        setSelectedTagIds([])
     }
-
-    const dayLabel = DAYS.find((d) => d.value === day)?.label ?? ''
 
     return (
-        <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent side="bottom" className="h-[85vh] rounded-t-xl">
-                <SheetHeader className="text-left pb-4">
-                    <SheetTitle>
-                        Add dish to {dayLabel} {mealType}
-                    </SheetTitle>
-                </SheetHeader>
-
-
-                <div className="flex gap-2 mb-4">
-                    <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
-                        <Input
-                            placeholder="Search Dishes"
+        <BottomSheet
+            open={open}
+            onClose={() => onOpenChange(false)}
+            showCloseButton={false}
+        >
+            <div className="flex flex-col h-[80vh]">
+                {/* Header Section */}
+                <div className="flex flex-col gap-4 pb-4">
+                    {/* Search Row */}
+                    <div className="flex flex-row items-center gap-2">
+                        <SearchInput
                             value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            className="pl-9 bg-zinc-100 border-0"
+                            onChange={setSearch}
+                            placeholder="Find your dishes"
+                            className="flex-1"
+                        />
+                        <IconButton
+                            ref={sortAnchorRef}
+                            icon={<IconSort className="w-6 h-6" />}
+                            ariaLabel="Sort dishes"
+                            onClick={() => setIsSortMenuOpen(true)}
+                        />
+                        <SortMenu
+                            open={isSortMenuOpen}
+                            onClose={() => setIsSortMenuOpen(false)}
+                            onSelect={setSortOption}
+                            anchorRef={sortAnchorRef}
                         />
                     </div>
-                    <Button
-                        variant="outline"
-                        size="icon"
-                        onClick={handleAddNew}
-                        className="shrink-0"
-                    >
-                        <Plus className="w-4 h-4" />
-                    </Button>
-                </div>
 
-
-                <div className="mb-4">
-                    <TagFilter
-                        selectedTagIds={selectedTagIds}
-                        onTagToggle={handleTagToggle}
-                    />
-                </div>
-
-
-                <div className="overflow-auto h-[calc(100%-180px)] -mx-6 px-6">
-                    <RecipeList
-                        isLoading={isLoading}
-                        recipes={filteredRecipes}
-                        hasRecipes={(recipes?.length ?? 0) > 0}
-                        isAdding={addMutation.isPending}
-                        onSelectRecipe={handleSelectRecipe}
-                        onViewRecipe={(recipeId) => {
-                            onOpenChange(false)
-                            router.push(`/recipes/${recipeId}`)
-                        }}
-                        onAddNew={handleAddNew}
-                    />
-                </div>
-            </SheetContent>
-        </Sheet>
-    )
-}
-
-interface RecipeListProps {
-    isLoading: boolean
-    recipes: DishPickerItemProps['recipe'][]
-    hasRecipes: boolean
-    isAdding: boolean
-    onSelectRecipe: (recipeId: string) => void
-    onViewRecipe: (recipeId: string) => void
-    onAddNew: () => void
-}
-
-function RecipeList({
-    isLoading,
-    recipes,
-    hasRecipes,
-    isAdding,
-    onSelectRecipe,
-    onViewRecipe,
-    onAddNew,
-}: RecipeListProps) {
-    if (isLoading) {
-        return <p className="text-zinc-500 text-center py-8">Loading...</p>
-    }
-
-    if (recipes.length === 0) {
-        return (
-            <div className="text-center py-8">
-                <p className="text-zinc-500">
-                    {hasRecipes
-                        ? 'No dishes match your search'
-                        : 'No dishes yet. Create your first recipe!'}
-                </p>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-4"
-                    onClick={onAddNew}
-                >
-                    <Plus className="w-4 h-4 mr-1" />
-                    Add new dish
-                </Button>
-            </div>
-        )
-    }
-
-    return (
-        <div className="space-y-2">
-            {recipes.map((recipe) => (
-                <DishPickerItem
-                    key={recipe.id}
-                    recipe={recipe}
-                    onSelect={() => onSelectRecipe(recipe.id)}
-                    onViewRecipe={() => onViewRecipe(recipe.id)}
-                    isAdding={isAdding}
-                />
-            ))}
-        </div>
-    )
-}
-
-interface DishPickerItemProps {
-    recipe: RecipeSummary
-    onSelect: () => void
-    onViewRecipe: () => void
-    isAdding: boolean
-}
-
-function DishPickerItem({ recipe, onSelect, onViewRecipe, isAdding }: DishPickerItemProps) {
-    const macros = {
-        protein: recipe.protein_total ?? 0,
-        carbs: recipe.carbs_total ?? 0,
-        fats: recipe.fats_total ?? 0,
-        fibre: recipe.fibre_total ?? 0,
-        calories: recipe.calories ?? 0,
-    }
-
-    return (
-        <div
-            onClick={onSelect}
-            className="flex gap-3 bg-zinc-50 rounded-xl p-3 cursor-pointer hover:bg-zinc-100 transition-colors"
-        >
-            <div className="w-20 h-20 bg-zinc-200 rounded-lg flex-shrink-0 overflow-hidden">
-                {recipe.image_url ? (
-                    <img
-                        src={recipe.image_url}
-                        alt={recipe.name}
-                        className="w-full h-full object-cover"
-                    />
-                ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                        <div className="flex gap-1">
-                            <div className="w-4 h-4 bg-zinc-300 rounded-full" />
-                            <div className="w-4 h-4 bg-zinc-300 rounded-lg rotate-45" />
-                        </div>
+                    {/* Tags Row */}
+                    <div className="flex flex-row gap-2 overflow-x-auto scrollbar-hide py-1">
+                        <Chip
+                            label="All"
+                            active={selectedTagIds.length === 0}
+                            onClick={handleClearTags}
+                            className="shrink-0"
+                        />
+                        {tags?.map(tag => (
+                            <Chip
+                                key={tag.id}
+                                label={tag.name}
+                                active={selectedTagIds.includes(tag.id)}
+                                onClick={() => handleTagToggle(tag.id)}
+                                className="shrink-0"
+                            />
+                        ))}
                     </div>
-                )}
-            </div>
+                </div>
 
-            <div className="flex-1 min-w-0">
-                <h4 className="font-semibold text-sm truncate">{recipe.name}</h4>
-                <p className="text-xs text-zinc-500 mt-0.5">
-                    {macros.calories} Kcal | {Math.round(macros.protein)}g | {Math.round(macros.carbs)}g | {Math.round(macros.fats)}g | {Math.round(macros.fibre)}g
-                </p>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-2 h-7 text-xs rounded-full"
-                    onClick={(e) => {
-                        e.stopPropagation()
-                        onViewRecipe()
-                    }}
-                >
-                    View recipe
-                </Button>
+                {/* Divider */}
+                <div className="h-px w-full bg-border shrink-0" />
+
+                {/* Dish List */}
+                <div className="flex-1 overflow-y-auto pt-6 -mx-4 px-4 pb-12">
+                    {isLoadingRecipes ? (
+                        <div className="text-center text-subtle-dark py-8">Loading dishes...</div>
+                    ) : filteredRecipes.length > 0 ? (
+                        <div className="flex flex-col gap-6">
+                            {filteredRecipes.map(recipe => {
+                                const isFavourite = mostLovedTag
+                                    ? recipe.recipe_tags.some(rt => rt.tag.id === mostLovedTag.id)
+                                    : false
+
+                                return (
+                                    <DishCard
+                                        key={recipe.id}
+                                        variant="dish-list"
+                                        name={recipe.name}
+                                        imageUrl={recipe.image_url ?? undefined}
+                                        description={recipe.description ? recipe.description.replace(/<[^>]*>?/gm, '').slice(0, 50) + (recipe.description.length > 50 ? '...' : '') : undefined}
+                                        lastMadeAt={recipe.last_made_at ? new Date(recipe.last_made_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit' }) : undefined}
+                                        macros={{
+                                            protein: recipe.protein_total ?? 0,
+                                            carbs: recipe.carbs_total ?? 0,
+                                            fats: recipe.fats_total ?? 0,
+                                            fibre: recipe.fibre_total ?? 0
+                                        }}
+                                        isFavourite={isFavourite}
+                                        onFavouriteToggle={() => handleToggleFavorite(recipe)}
+                                        onClick={() => handleAddDish(recipe.id)}
+                                    />
+                                )
+                            })}
+                        </div>
+                    ) : (
+                        <div className="text-center text-subtle-dark py-8">
+                            No dishes found.
+                        </div>
+                    )}
+                </div>
             </div>
-        </div>
+        </BottomSheet>
     )
 }

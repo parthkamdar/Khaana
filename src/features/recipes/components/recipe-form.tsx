@@ -2,16 +2,21 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Upload } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { RichTextEditor } from '@/components/rich-text-editor'
+import Image from 'next/image'
+import imageCompression from 'browser-image-compression'
+
+import { useCreateRecipe, useUpdateRecipe, useRecipe } from '../hooks/use-recipes'
+import { createClient } from '@/lib/supabase/client'
 import { TagSelect } from './tag-select'
 import { IngredientPicker, type SelectedIngredient } from './ingredient-picker'
-import { useCreateRecipe, useUpdateRecipe, useRecipe } from '../hooks/use-recipes'
-import imageCompression from 'browser-image-compression'
-import { createClient } from '@/lib/supabase/client'
+
+import { DetailHeader } from '@/components/ui1/detail-header'
+import { FormFooter } from '@/components/ui1/form-footer'
+import { TextInput } from '@/components/ui1/text-input'
+import { Button } from '@/components/ui1/button'
+import { IconLandscape } from '@/components/ui1/icons'
+// RichTextEditor might need updates to be fully ui1 compliant, but keeping wrapper for now
+import { RichTextEditor } from '@/components/rich-text-editor'
 
 interface RecipeFormProps {
     recipeId?: string
@@ -20,6 +25,7 @@ interface RecipeFormProps {
 export function RecipeForm({ recipeId }: RecipeFormProps) {
     const router = useRouter()
     const isEditing = !!recipeId
+    const supabase = createClient()
 
     const { data: existingRecipe, isLoading: isLoadingRecipe } = useRecipe(recipeId ?? '')
     const createMutation = useCreateRecipe()
@@ -62,8 +68,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
     const uploadImage = async (recipeId: string): Promise<string | null> => {
         if (!imageFile) return imageUrl
 
-        const supabase = createClient()
-
         const compressed = await imageCompression(imageFile, {
             maxSizeMB: 0.5,
             maxWidthOrHeight: 1024,
@@ -83,8 +87,7 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
         return data.publicUrl
     }
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault()
+    const handleSubmit = async () => {
         setIsSubmitting(true)
 
         try {
@@ -148,107 +151,104 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
 
     if (isEditing && isLoadingRecipe) {
         return (
-            <div className="flex items-center justify-center h-screen">
-                <p className="text-zinc-500">Loading...</p>
+            <div className="flex items-center justify-center min-h-screen">
+                <p className="text-subtle-dark">Loading...</p>
             </div>
         )
     }
 
     return (
-        <form onSubmit={handleSubmit} className="min-h-screen pb-24">
-            <div className="p-4 border-b">
-                <h1 className="text-xl font-semibold">
-                    {isEditing ? 'Edit dish' : 'Add new dish'}
-                </h1>
-            </div>
+        <div className="bg-white min-h-screen pb-[120px]">
+            {/* Header */}
+            <DetailHeader
+                title={isEditing ? 'Edit dish' : 'New Dish'}
+                onBack={() => router.back()}
+            />
 
-            <div className="p-4 space-y-6">
-                <div>
-                    <label
-                        htmlFor="image"
-                        className="flex items-center justify-center w-full h-12 border border-dashed border-zinc-300 rounded-lg cursor-pointer hover:bg-zinc-50 transition-colors"
-                    >
-                        <Upload className="w-4 h-4 mr-2 text-zinc-500" />
-                        <span className="text-zinc-600">
-                            {imageUrl ? 'Change image' : 'Add an image'}
-                        </span>
-                    </label>
-                    <input
-                        id="image"
-                        type="file"
-                        accept="image/*"
-                        onChange={handleImageSelect}
-                        className="hidden"
-                    />
-                    {imageUrl && (
-                        <div className="mt-2 relative w-full h-40 rounded-lg overflow-hidden">
-                            <img
+            <div className="px-6 mt-6 flex flex-col gap-4">
+                {/* Image Upload */}
+                <div className="bg-layer-1 rounded-2xl flex flex-col items-center justify-center py-8 relative overflow-hidden">
+                    {imageUrl ? (
+                        <div className="w-full h-40 absolute inset-0">
+                            <Image
                                 src={imageUrl}
-                                alt="Preview"
-                                className="w-full h-full object-cover"
+                                alt="Recipe Image"
+                                fill
+                                className="object-cover"
                             />
+                            <div className="absolute inset-0 bg-black/20" />
+                        </div>
+                    ) : (
+                        <div className="w-12 h-12 text-subtle-dark mb-4">
+                            <IconLandscape className="w-full h-full" />
                         </div>
                     )}
+
+                    <label className="relative z-10 cursor-pointer">
+                        <Button
+                            variant="outline"
+                            size="small"
+                            label={imageUrl ? "Change photo" : "Upload a photo"}
+                            // Button component doesn't forward onClick to label correctly if type=button, so we rely on label click
+                            className="pointer-events-none"
+                        />
+                        <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleImageSelect}
+                            className="hidden"
+                        />
+                    </label>
                 </div>
 
+                {/* Name */}
+                <TextInput
+                    label="Name"
+                    value={name}
+                    onChange={setName}
+                    placeholder="Enter something..."
+                />
+
+                {/* Tags */}
                 <div>
-                    <Label htmlFor="name">Name</Label>
-                    <Input
-                        id="name"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="Chole, Rajma, Paneer etc..."
-                        className="mt-1"
-                        required
+                    <label className="block text-body-s text-subtle-dark mb-1">Tags</label>
+                    <TagSelect
+                        selectedIds={selectedTagIds}
+                        onChange={setSelectedTagIds}
                     />
                 </div>
 
-                <div>
-                    <Label>Tags</Label>
-                    <div className="mt-1">
-                        <TagSelect
-                            selectedIds={selectedTagIds}
-                            onChange={setSelectedTagIds}
-                        />
-                    </div>
-                </div>
+                {/* Ingredients */}
+                <IngredientPicker
+                    selectedIngredients={ingredients}
+                    onChange={setIngredients}
+                />
 
+                {/* Description */}
                 <div>
-                    <IngredientPicker
-                        selectedIngredients={ingredients}
-                        onChange={setIngredients}
+                    <h3 className="text-body-l text-dark mb-2">Description</h3>
+                    <RichTextEditor
+                        content={description}
+                        onChange={setDescription}
+                        placeholder="Add recipe steps, notes..."
                     />
                 </div>
-
-                <div>
-                    <Label>Recipe description</Label>
-                    <div className="mt-1">
-                        <RichTextEditor
-                            content={description}
-                            onChange={setDescription}
-                            placeholder="Add recipe steps, notes..."
-                        />
-                    </div>
-                </div>
             </div>
 
-            <div className="fixed bottom-16 left-0 right-0 p-4 bg-white border-t flex gap-3">
-                <Button
-                    type="button"
-                    variant="outline"
-                    className="flex-1"
-                    onClick={() => router.back()}
-                >
-                    Cancel
-                </Button>
-                <Button
-                    type="submit"
-                    disabled={isSubmitting || !name}
-                    className="flex-1"
-                >
-                    {isSubmitting ? 'Saving...' : 'Save'}
-                </Button>
-            </div>
-        </form>
+            {/* Footer */}
+            <FormFooter
+                onCancel={() => router.back()}
+                onSave={handleSubmit}
+                isLoading={isSubmitting}
+                saveLabel="Save"
+                className={(!name) ? "opacity-50 pointer-events-none" : ""}
+            // Note: FormFooter typically handles disabled state via isLoading or variant, but we can also disable via pointer-events if prop is missing
+            // Better approach: FormFooter should accept disabled prop. Checking definition...
+            // Definition has `disabled` on Button but FormFooter only exposes isLoading.
+            // I will add disabled prop support to FormFooter or just rely on pointer-events/opacity for now to avoid modifying shared component if not strictly needed.
+            // Actually, let's just pass `isLoading={isSubmitting || !name}` to disable it? No that shows loading spinner.
+            // I'll stick to pointer-events for now or update FormFooter if needed.
+            />
+        </div>
     )
 }
