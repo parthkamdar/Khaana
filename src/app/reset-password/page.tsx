@@ -3,10 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Eye, EyeOff } from 'lucide-react'
+import { Button, TextInput, IconButton } from '@/components/ui1'
+import { IconVisibility, IconVisibilityOff } from '@/components/ui1/icons'
 import Link from 'next/link'
 
 export default function ResetPasswordPage() {
@@ -69,7 +67,7 @@ export default function ResetPasswordPage() {
     if (validSession === null) {
         return (
             <div className="flex min-h-screen items-center justify-center">
-                <p className="text-muted-foreground">Loading...</p>
+                <p className="text-subtle-dark">Loading...</p>
             </div>
         )
     }
@@ -79,15 +77,15 @@ export default function ResetPasswordPage() {
             <div className="flex min-h-screen items-center justify-center">
                 <div className="w-full max-w-md space-y-8 px-4 text-center">
                     <h1 className="text-3xl font-bold">Invalid Reset Link</h1>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-sm text-subtle-dark">
                         This link is invalid or has expired.
                     </p>
                     <div className="mt-4 space-y-4">
                         <Link href="/forgot-password" className="block w-full">
-                            <Button className="w-full">Request New Link</Button>
+                            <Button fullWidth={true} label="Request New Link" />
                         </Link>
                         <div className="text-center text-sm">
-                            <Link href="/login" className="text-muted-foreground hover:text-primary">
+                            <Link href="/login" className="text-subtle-dark hover:text-action">
                                 ← Back to login
                             </Link>
                         </div>
@@ -102,63 +100,60 @@ export default function ResetPasswordPage() {
             <div className="w-full max-w-md space-y-8 px-4">
                 <div className="text-center">
                     <h1 className="text-3xl font-bold">Set New Password</h1>
-                    <p className="mt-2 text-sm text-muted-foreground">
+                    <p className="mt-2 text-sm text-subtle-dark">
                         Enter your new password below
                     </p>
                 </div>
 
                 <form onSubmit={handleResetPassword} className="space-y-6">
                     {error && (
-                        <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                        <div className="rounded-md bg-error-container p-3 text-sm text-error">
                             {error}
                         </div>
                     )}
 
-                    <div className="space-y-2">
-                        <Label htmlFor="password">New Password</Label>
-                        <div className="relative">
-                            <Input
-                                id="password"
-                                type={showPassword ? 'text' : 'password'}
-                                placeholder="••••••••"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                required
-                                disabled={loading}
-                                minLength={8}
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowPassword(!showPassword)}
-                                className="absolute right-3 top-1/2 -translate-y-1/2"
-                                disabled={loading}
-                            >
-                                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                        <Input
-                            id="confirmPassword"
+                    <div className="space-y-4">
+                        <TextInput
+                            label="New Password"
                             type={showPassword ? 'text' : 'password'}
-                            placeholder="••••••••"
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            value={password}
+                            onChange={(val) => setPassword(val)}
                             required
                             disabled={loading}
-                            minLength={8}
+                            suffix={
+                                <IconButton
+                                    type="button"
+                                    icon={showPassword
+                                        ? <IconVisibilityOff className="w-5 h-5 text-subtle-dark" />
+                                        : <IconVisibility className="w-5 h-5 text-subtle-dark" />
+                                    }
+                                    ariaLabel={showPassword ? 'Hide password' : 'Show password'}
+                                    onClick={() => setShowPassword(!showPassword)}
+                                />
+                            }
+                        />
+
+                        <TextInput
+                            label="Confirm New Password"
+                            type={showPassword ? 'text' : 'password'}
+                            value={confirmPassword}
+                            onChange={(val) => setConfirmPassword(val)}
+                            required
+                            disabled={loading}
                         />
                     </div>
 
-                    <Button type="submit" className="w-full" disabled={loading}>
-                        {loading ? 'Updating...' : 'Reset Password'}
-                    </Button>
+                    <Button
+                        type="submit"
+                        fullWidth={true}
+                        disabled={loading}
+                        variant={loading ? 'disabled' : 'primary'}
+                        label={loading ? 'Updating...' : 'Reset Password'}
+                    />
                 </form>
 
                 <div className="text-center text-sm">
-                    <Link href="/login" className="text-muted-foreground hover:text-primary">
+                    <Link href="/login" className="text-subtle-dark hover:text-action">
                         ← Back to login
                     </Link>
                 </div>

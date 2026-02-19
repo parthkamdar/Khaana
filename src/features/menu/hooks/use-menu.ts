@@ -19,15 +19,11 @@ const PLAN_SELECT_QUERY = `
                 id,
                 name,
                 image_url,
-                recipe_ingredients (
-                    quantity_grams,
-                    ingredient:ingredients (
-                        protein_per_100g,
-                        carbs_per_100g,
-                        fats_per_100g,
-                        fibre_per_100g
-                    )
-                )
+                protein_total,
+                carbs_total,
+                fats_total,
+                fibre_total,
+                calories
             )
         )
     )
@@ -38,9 +34,7 @@ export function getCurrentWeekStart(): string {
     return format(monday, 'yyyy-MM-dd')
 }
 
-export function useWeeklyPlan() {
-    const weekStart = getCurrentWeekStart()
-
+export function useWeeklyPlan(weekStart: string) {
     return useQuery({
         queryKey: menuKeys.week(weekStart),
         queryFn: async () => {
@@ -56,31 +50,54 @@ export function useWeeklyPlan() {
 
             if (!profile?.household_id) throw new Error('No household')
 
-            let { data: plan, error } = await supabase
+            const { data: plan, error } = await supabase
                 .from('weekly_plans')
                 .select(PLAN_SELECT_QUERY)
                 .eq('household_id', profile.household_id)
                 .eq('week_start', weekStart)
+                .maybeSingle()
+
+            if (error) throw error
+
+            return plan as WeeklyPlanWithSlots | null
+        },
+    })
+}
+
+export function useCreateWeeklyPlan() {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: async (weekStart: string) => {
+            const supabase = createClient()
+            const { data: { user } } = await supabase.auth.getUser()
+            if (!user) throw new Error('Not authenticated')
+
+            const { data: profile } = await supabase
+                .from('users')
+                .select('household_id')
+                .eq('id', user.id)
                 .single()
 
-            if (error?.code === 'PGRST116') {
-                const { data: newPlan, error: createError } = await supabase
-                    .from('weekly_plans')
-                    .insert({
-                        household_id: profile.household_id,
-                        week_start: weekStart,
-                    })
-                    .select(PLAN_SELECT_QUERY)
-                    .single()
+            if (!profile?.household_id) throw new Error('No household')
 
-                if (createError) throw createError
-                plan = newPlan
-            } else if (error) {
-                throw error
-            }
+            const { data: newPlan, error } = await supabase
+                .from('weekly_plans')
+                .insert({
+                    household_id: profile.household_id,
+                    week_start: weekStart,
+                })
+                .select(PLAN_SELECT_QUERY)
+                .single()
 
-            return plan as WeeklyPlanWithSlots
+            if (error) throw error
+            return newPlan as WeeklyPlanWithSlots
         },
+        onSuccess: (data, variables) => {
+            queryClient.setQueryData(menuKeys.week(variables), data)
+            // Also invalidate to be safe
+            queryClient.invalidateQueries({ queryKey: menuKeys.week(variables) })
+        }
     })
 }
 

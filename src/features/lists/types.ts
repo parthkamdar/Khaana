@@ -8,6 +8,11 @@ export type Item = Database['public']['Tables']['items']['Row']
 export type ItemInsert = Database['public']['Tables']['items']['Insert']
 export type ItemUpdate = Database['public']['Tables']['items']['Update']
 
+
 export interface ListWithItems extends List {
     items: Item[]
+}
+
+export interface ListWithItemCount extends List {
+    items: { id: string }[]
 }

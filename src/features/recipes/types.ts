@@ -40,4 +40,4 @@ export interface Macros {
     calories: number
 }
 
-export type RecipeWithMacros = RecipeWithDetails
+

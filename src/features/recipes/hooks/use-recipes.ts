@@ -30,6 +30,7 @@ const RECIPE_LIST_QUERY = `
     calories,
     description,
     created_at,
+    last_made_at,
     household_id,
     recipe_tags (
         tag:tags (*)
@@ -210,6 +211,47 @@ export function useDeleteRecipe() {
             if (error) throw error
         },
         onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: recipeKeys.list() })
+        },
+    })
+}
+
+export function useToggleFavorite() {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: async ({
+            recipeId,
+            tagId,
+            isFavorite,
+        }: {
+            recipeId: string
+            tagId: string
+            isFavorite: boolean
+        }) => {
+            const supabase = createClient()
+
+            if (isFavorite) {
+                // Remove tag
+                const { error } = await supabase
+                    .from('recipe_tags')
+                    .delete()
+                    .eq('recipe_id', recipeId)
+                    .eq('tag_id', tagId)
+                if (error) throw error
+            } else {
+                // Add tag
+                const { error } = await supabase
+                    .from('recipe_tags')
+                    .insert({
+                        recipe_id: recipeId,
+                        tag_id: tagId,
+                    })
+                if (error) throw error
+            }
+        },
+        onSuccess: () => {
+            // Invalidate list to refresh filtered lists and card state
             queryClient.invalidateQueries({ queryKey: recipeKeys.list() })
         },
     })

@@ -1,10 +1,19 @@
 'use client'
 
+import { useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { ArrowLeft, Trash2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { useRecipe, useDeleteRecipe, calculateMacros } from '../'
+
+import { useRecipe, useDeleteRecipe, useToggleFavorite } from '../hooks/use-recipes'
+import { type RecipeSummary } from '../types'
+import { useTags } from '../hooks/use-tags'
+
+import { DetailHeader } from '@/components/ui1/detail-header'
+import { BottomActionBar } from '@/components/ui1/bottom-action-bar'
+import { MacrosBar } from '@/components/ui1/macros-bar'
+import { Chip } from '@/components/ui1/chip'
+import { ConfirmationDialog } from '@/components/ui1/confirmation-dialog'
+import { IconFavorite, IconFavoriteFilled } from '@/components/ui1/icons'
 
 interface RecipeDetailProps {
     id: string
@@ -13,157 +22,184 @@ interface RecipeDetailProps {
 export function RecipeDetail({ id }: RecipeDetailProps) {
     const router = useRouter()
     const { data: recipe, isLoading, error } = useRecipe(id)
+    const { data: tags } = useTags()
     const deleteMutation = useDeleteRecipe()
+    const toggleFavoriteMutation = useToggleFavorite()
+
+    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
+
+    // Derived helpers
+    const mostLovedTag = useMemo(() =>
+        tags?.find(t => t.name.toLowerCase() === 'most loved'),
+        [tags])
+
+    const isFavourite = useMemo(() => {
+        if (!recipe || !mostLovedTag) return false
+        return recipe.recipe_tags.some(rt => rt.tag.id === mostLovedTag.id)
+    }, [recipe, mostLovedTag])
 
     const handleDelete = async () => {
-        if (confirm('Delete this recipe?')) {
+        try {
             await deleteMutation.mutateAsync(id)
             router.push('/recipes')
+        } catch (error) {
+            console.error('Failed to delete recipe:', error)
         }
+    }
+
+    const handleToggleFavorite = () => {
+        if (!recipe || !mostLovedTag) return
+
+        toggleFavoriteMutation.mutate({
+            recipeId: recipe.id,
+            tagId: mostLovedTag.id,
+            isFavorite: isFavourite
+        })
     }
 
     if (isLoading) {
         return (
-            <div className="flex items-center justify-center h-screen">
-                <p className="text-zinc-500">Loading...</p>
+            <div className="flex items-center justify-center min-h-screen">
+                <p className="text-subtle-dark">Loading...</p>
             </div>
         )
     }
 
     if (error || !recipe) {
         return (
-            <div className="p-4">
-                <p className="text-red-500">Failed to load recipe</p>
+            <div className="flex flex-col items-center justify-center min-h-screen p-6 gap-4">
+                <p className="text-danger">Failed to load recipe</p>
+                <div onClick={() => router.back()} className="text-primary cursor-pointer hover:underline">
+                    Go back
+                </div>
             </div>
         )
     }
 
-    const macros = calculateMacros(recipe.recipe_ingredients)
+    const macros = {
+        protein: recipe.protein_total ?? 0,
+        carbs: recipe.carbs_total ?? 0,
+        fats: recipe.fats_total ?? 0,
+        fibre: recipe.fibre_total ?? 0,
+        calories: recipe.calories ?? 0
+    }
 
     return (
-        <div className="min-h-screen pb-20">
-            <div className="relative h-64 bg-zinc-200">
-                {recipe.image_url ? (
-                    <Image
-                        src={recipe.image_url}
-                        alt={recipe.name}
-                        fill
-                        className="object-cover"
-                        sizes="100vw"
-                        priority
-                    />
-                ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                        <div className="flex gap-4">
-                            <div className="w-16 h-16 bg-zinc-300 rounded-full" />
-                            <div className="w-16 h-16 bg-zinc-300 rounded-lg rotate-45" />
-                            <div className="w-16 h-16 bg-zinc-300 rounded" />
+        <div className="bg-white min-h-screen pb-[112px]">
+            {/* Header */}
+            <DetailHeader
+                title="Details"
+                onBack={() => router.back()}
+            />
+
+            <div className="px-6">
+                {/* Hero Image */}
+                <div className="mt-6 relative h-[364px] w-full rounded-3xl overflow-hidden bg-layer-1">
+                    {recipe.image_url ? (
+                        <Image
+                            src={recipe.image_url}
+                            alt={recipe.name}
+                            fill
+                            className="object-cover"
+                            priority
+                            sizes="(max-width: 768px) 100vw, 50vw"
+                        />
+                    ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-zinc-100">
+                            {/* Fallback pattern or icon could go here */}
+                            <div className="text-subtle-dark">No Image</div>
                         </div>
+                    )}
+
+                    {/* Heart Button */}
+                    <button
+                        onClick={handleToggleFavorite}
+                        className="absolute bottom-6 right-6 w-10 h-10 bg-white rounded-full border border-border flex items-center justify-center shadow-sm hover:bg-zinc-50 active:scale-95 transition-all"
+                    >
+                        <div className="w-6 h-6 text-danger [&>svg]:w-full [&>svg]:h-full">
+                            {isFavourite ? <IconFavoriteFilled /> : <IconFavorite />}
+                        </div>
+                    </button>
+                </div>
+
+                {/* Dish Name */}
+                <h1 className="mt-6 text-heading-1 text-subtle-dark">
+                    {recipe.name}
+                </h1>
+
+                {/* Tags */}
+                {recipe.recipe_tags.length > 0 && (
+                    <div className="mt-4 grid grid-cols-4 gap-2">
+                        {recipe.recipe_tags.map(({ tag }) => (
+                            <Chip
+                                key={tag.id}
+                                label={tag.name}
+                                active={false}
+                                className="w-full justify-center pointer-events-none"
+                            />
+                        ))}
                     </div>
                 )}
 
-                <button
-                    onClick={() => router.back()}
-                    className="absolute top-4 left-4 w-10 h-10 bg-white/80 backdrop-blur rounded-full flex items-center justify-center"
-                >
-                    <ArrowLeft className="w-5 h-5" />
-                </button>
-
-                <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/60 to-transparent">
-                    <h1 className="text-2xl font-bold text-white">{recipe.name}</h1>
-                    <p className="text-white/80 text-sm mt-1">
-                        {macros.calories} Kcal | {Math.round(macros.protein)}g | {Math.round(macros.carbs)}g | {Math.round(macros.fats)}g | {Math.round(macros.fibre)}g
-                    </p>
-                </div>
-
-                <button
-                    onClick={handleDelete}
-                    className="absolute bottom-4 right-4 w-10 h-10 bg-white/80 backdrop-blur rounded-full flex items-center justify-center text-red-500"
-                >
-                    <Trash2 className="w-5 h-5" />
-                </button>
-            </div>
-
-            {recipe.recipe_tags.length > 0 && (
-                <div className="flex flex-wrap gap-2 p-4">
-                    {recipe.recipe_tags.map(({ tag }) => (
-                        <span
-                            key={tag.id}
-                            className="px-3 py-1 bg-zinc-100 rounded-full text-sm text-zinc-700"
-                        >
-                            {tag.emoji && <span className="mr-1">{tag.emoji}</span>}
-                            {tag.name}
-                        </span>
-                    ))}
-                </div>
-            )}
-
-            <div className="p-4">
-                <h2 className="font-semibold mb-3">Ingredients</h2>
-
-                {recipe.recipe_ingredients.length > 0 ? (
-                    <>
-                        <div className="grid grid-cols-6 gap-2 text-xs font-medium text-zinc-500 pb-2 border-b">
-                            <div className="col-span-2">Name</div>
-                            <div>Qty</div>
-                            <div>Protein</div>
-                            <div>Carbs</div>
-                            <div>Fats</div>
-                        </div>
-
-                        {recipe.recipe_ingredients.map(({ ingredient, quantity_grams }) => {
-                            const multiplier = Number(quantity_grams) / 100
-                            return (
-                                <div
-                                    key={ingredient.id}
-                                    className="grid grid-cols-6 gap-2 text-sm py-3 border-b border-zinc-100"
-                                >
-                                    <div className="col-span-2 font-medium">{ingredient.name}</div>
-                                    <div>{Number(quantity_grams)}</div>
-                                    <div>{Math.round((ingredient.protein_per_100g ?? 0) * multiplier)}</div>
-                                    <div>{Math.round((ingredient.carbs_per_100g ?? 0) * multiplier)}</div>
-                                    <div>{Math.round((ingredient.fats_per_100g ?? 0) * multiplier)}</div>
-                                </div>
-                            )
-                        })}
-                    </>
-                ) : (
-                    <p className="text-zinc-500 text-sm">No ingredients added</p>
-                )}
-
-                <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-4 rounded-full"
-                    onClick={() => router.push(`/recipes/${id}/edit`)}
-                >
-                    <span className="mr-1">+</span> Add ingredients
-                </Button>
-            </div>
-
-            <div className="p-4">
-                <div className="flex items-center justify-between mb-3">
-                    <h2 className="font-semibold">Recipe description</h2>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => router.push(`/recipes/${id}/edit`)}
-                    >
-                        Edit
-                    </Button>
-                </div>
-
-                {recipe.description ? (
-                    <div
-                        className="prose prose-sm max-w-none bg-zinc-50 rounded-lg p-4"
-                        dangerouslySetInnerHTML={{ __html: recipe.description }}
+                {/* Macros */}
+                <div className="mt-8">
+                    {/* Spec says "Below tags", gap 8px? Spec says mt-2 in HTML snippet. I'll stick to mt-8 to separate sections visually or mt-4 if tags exist. */}
+                    <MacrosBar
+                        variant="small"
+                        {...macros}
+                        className="w-full"
                     />
-                ) : (
-                    <p className="text-zinc-500 text-sm bg-zinc-50 rounded-lg p-4">
-                        No description added
-                    </p>
+                </div>
+
+                {/* Ingredients */}
+                <div className="mt-6">
+                    <h3 className="text-body-l text-dark mb-2">Ingredients</h3>
+                    <div>
+                        {recipe.recipe_ingredients.length > 0 ? (
+                            recipe.recipe_ingredients.map((ri, index) => (
+                                <div
+                                    key={ri.id || index}
+                                    className="flex justify-between py-3 border-b border-border last:border-0"
+                                >
+                                    <span className="text-body text-dark">{ri.ingredient?.name}</span>
+                                    <span className="text-body-s text-subtle-dark">
+                                        {ri.quantity_grams} gms
+                                    </span>
+                                </div>
+                            ))
+                        ) : (
+                            <p className="text-body-s text-subtle-dark py-2">No ingredients added.</p>
+                        )}
+                    </div>
+                </div>
+
+                {/* Description */}
+                {recipe.description && (
+                    <div className="mt-6 prose prose-sm max-w-none text-dark">
+                        <div dangerouslySetInnerHTML={{ __html: recipe.description }} />
+                    </div>
                 )}
             </div>
+
+            {/* Bottom Action Bar */}
+            <BottomActionBar
+                onDelete={() => setIsDeleteDialogOpen(true)}
+                onEdit={() => router.push(`/recipes/${id}/edit`)}
+                editLabel="Edit details"
+            />
+
+            {/* Delete Confirmation */}
+            <ConfirmationDialog
+                open={isDeleteDialogOpen}
+                title="Delete dish?"
+                description="This will permanently delete this dish and all its data."
+                confirmLabel="Delete"
+                cancelLabel="Cancel"
+                variant="danger"
+                onConfirm={handleDelete}
+                onCancel={() => setIsDeleteDialogOpen(false)}
+                isLoading={deleteMutation.isPending}
+            />
         </div>
     )
 }

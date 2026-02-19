@@ -21,15 +21,11 @@ export interface RecipeWithMacros {
     id: string
     name: string
     image_url: string | null
-    recipe_ingredients: {
-        quantity_grams: number
-        ingredient: {
-            protein_per_100g: number | null
-            carbs_per_100g: number | null
-            fats_per_100g: number | null
-            fibre_per_100g: number | null
-        }
-    }[]
+    protein_total: number | null
+    carbs_total: number | null
+    fats_total: number | null
+    fibre_total: number | null
+    calories: number | null
 }
 
 export interface MealSlotWithDishes extends MealSlot {
