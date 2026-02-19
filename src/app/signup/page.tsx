@@ -3,12 +3,9 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Eye, EyeOff, ArrowLeft, ArrowRight } from 'lucide-react'
+import { Button, TextInput, IconButton } from '@/components/ui1'
+import { IconVisibility, IconVisibilityOff, IconChevronLeft, IconChevronRight } from '@/components/ui1/icons'
 import Link from 'next/link'
-import { useSignup } from '@/features/auth/hooks/use-auth'
 
 const STORAGE_KEY = 'khaana-signup-data'
 
@@ -231,105 +228,90 @@ export default function SignupPage() {
                 {/* Header */}
                 <div className="text-center">
                     <h1 className="text-3xl font-bold">Create Your Account</h1>
-                    <p className="mt-2 text-sm text-muted-foreground">
+                    <p className="mt-2 text-sm text-subtle-dark">
                         Join Khaana to start meal planning
                     </p>
                 </div>
 
                 {/* Back to Login */}
                 <div className="text-center text-sm">
-                    <Link href="/login" className="text-muted-foreground hover:text-primary">
+                    <Link href="/login" className="text-subtle-dark hover:text-action">
                         ← Back to login
                     </Link>
                 </div>
 
                 {/* Progress Bar */}
                 <div className="flex items-center gap-2">
-                    <div className={`h-2 flex-1 rounded ${step >= 1 ? 'bg-primary' : 'bg-muted'}`} />
-                    <div className={`h-2 flex-1 rounded ${step >= 2 ? 'bg-primary' : 'bg-muted'}`} />
-                    <div className={`h-2 flex-1 rounded ${step >= 3 ? 'bg-primary' : 'bg-muted'}`} />
+                    <div className={`h-2 flex-1 rounded ${step >= 1 ? 'bg-subtle-dark' : 'bg-border'}`} />
+                    <div className={`h-2 flex-1 rounded ${step >= 2 ? 'bg-subtle-dark' : 'bg-border'}`} />
+                    <div className={`h-2 flex-1 rounded ${step >= 3 ? 'bg-subtle-dark' : 'bg-border'}`} />
                 </div>
 
                 {/* Error Message */}
                 {error && (
-                    <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                    <div className="rounded-md bg-error-container p-3 text-sm text-error">
                         {error}
                     </div>
                 )}
 
                 {/* Step 1: Personal Info */}
                 {step === 1 && (
-                    <div className="space-y-6">
-                        <div className="space-y-2">
-                            <Label htmlFor="name">Name</Label>
-                            <Input
-                                id="name"
-                                placeholder="John Doe"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                required
-                                disabled={loading}
-                            />
-                        </div>
+                    <div className="space-y-4">
+                        <TextInput
+                            label="Name"
+                            placeholder="John Doe"
+                            value={name}
+                            onChange={(val) => setName(val)}
+                            required
+                            disabled={loading}
+                        />
 
-                        <div className="space-y-2">
-                            <Label htmlFor="email">Email</Label>
-                            <Input
-                                id="email"
-                                type="email"
-                                placeholder="you@example.com"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                required
-                                disabled={loading}
-                            />
-                        </div>
+                        <TextInput
+                            label="Email"
+                            type="email"
+                            placeholder="you@example.com"
+                            value={email}
+                            onChange={(val) => setEmail(val)}
+                            required
+                            disabled={loading}
+                        />
 
-                        <div className="space-y-2">
-                            <Label htmlFor="password">Password</Label>
-                            <div className="relative">
-                                <Input
-                                    id="password"
-                                    type={showPassword ? 'text' : 'password'}
-                                    placeholder="••••••••"
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    required
-                                    disabled={loading}
-                                    minLength={8}
-                                />
-                                <button
+                        <TextInput
+                            label="Password"
+                            type={showPassword ? 'text' : 'password'}
+                            value={password}
+                            onChange={(val) => setPassword(val)}
+                            required
+                            disabled={loading}
+                            suffix={
+                                <IconButton
                                     type="button"
+                                    icon={showPassword
+                                        ? <IconVisibilityOff className="w-5 h-5 text-subtle-dark" />
+                                        : <IconVisibility className="w-5 h-5 text-subtle-dark" />
+                                    }
+                                    ariaLabel={showPassword ? 'Hide password' : 'Show password'}
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2"
-                                    disabled={loading}
-                                >
-                                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                                </button>
-                            </div>
-                        </div>
+                                />
+                            }
+                        />
 
-                        <div className="space-y-2">
-                            <Label htmlFor="confirmPassword">Confirm Password</Label>
-                            <Input
-                                id="confirmPassword"
-                                type={showPassword ? 'text' : 'password'}
-                                placeholder="••••••••"
-                                value={confirmPassword}
-                                onChange={(e) => setConfirmPassword(e.target.value)}
-                                required
-                                disabled={loading}
-                                minLength={8}
-                            />
-                        </div>
+                        <TextInput
+                            label="Confirm Password"
+                            type={showPassword ? 'text' : 'password'}
+                            value={confirmPassword}
+                            onChange={(val) => setConfirmPassword(val)}
+                            required
+                            disabled={loading}
+                        />
 
                         <Button
                             onClick={handleNextStep1}
-                            className="w-full"
+                            fullWidth={true}
                             disabled={loading}
-                        >
-                            {loading ? 'Checking...' : 'Next'}
-                        </Button>
+                            variant={loading ? 'disabled' : 'primary'}
+                            label={loading ? 'Checking...' : 'Next'}
+                        />
                     </div>
                 )}
 
@@ -337,16 +319,14 @@ export default function SignupPage() {
                 {step === 2 && (
                     <div className="space-y-6">
                         <div className="space-y-2">
-                            <Label htmlFor="householdName">Household Name</Label>
-                            <Input
-                                id="householdName"
-                                type="text"
+                            <TextInput
+                                label="Household Name"
                                 value={householdName}
-                                onChange={e => setHouseholdName(e.target.value)}
+                                onChange={(val) => setHouseholdName(val)}
                                 placeholder="Smith Family"
                                 disabled={loading}
                             />
-                            <p className="text-xs text-muted-foreground">
+                            <p className="text-xs text-subtle-dark">
                                 This will be visible to all household members
                             </p>
                         </div>
@@ -355,18 +335,18 @@ export default function SignupPage() {
                             <Button
                                 onClick={handleBack}
                                 variant="outline"
-                                className="flex-1"
+                                fullWidth={true}
                                 disabled={loading}
-                            >
-                                <ArrowLeft className="mr-2 h-4 w-4" /> Back
-                            </Button>
+                                icon={<IconChevronLeft className="w-4 h-4" />}
+                                label="Back"
+                            />
                             <Button
                                 onClick={handleNextStep2}
-                                className="flex-1"
+                                fullWidth={true}
                                 disabled={loading}
-                            >
-                                Next <ArrowRight className="ml-2 h-4 w-4" />
-                            </Button>
+                                label="Next"
+                                icon={<IconChevronRight className="w-4 h-4" />}
+                            />
                         </div>
                     </div>
                 )}
@@ -375,30 +355,34 @@ export default function SignupPage() {
                 {step === 3 && (
                     <div className="space-y-6">
                         <div className="space-y-2">
-                            <Label>Invite Household Members (Optional)</Label>
-                            <p className="text-xs text-muted-foreground">
+                            <p className="text-body font-medium">Invite Household Members (Optional)</p>
+                            <p className="text-xs text-subtle-dark">
                                 They'll receive an email to join your household
                             </p>
                         </div>
 
                         {invites.map((inviteEmail, index) => (
-                            <div key={index} className="flex gap-2">
-                                <Input
-                                    type="email"
-                                    value={inviteEmail}
-                                    onChange={e => updateInvite(index, e.target.value)}
-                                    placeholder="member@example.com"
-                                    disabled={loading}
-                                />
+                            <div key={index} className="flex gap-2 items-end">
+                                <div className="flex-1">
+                                    <TextInput
+                                        label={`Email ${index + 1}`}
+                                        type="email"
+                                        value={inviteEmail}
+                                        onChange={(val) => updateInvite(index, val)}
+                                        placeholder="member@example.com"
+                                        disabled={loading}
+                                    />
+                                </div>
                                 {invites.length > 1 && (
                                     <Button
                                         variant="outline"
-                                        size="icon"
+                                        size="small"
                                         onClick={() => removeInviteField(index)}
                                         disabled={loading}
-                                    >
-                                        ×
-                                    </Button>
+                                        label="×"
+                                        fixedWidth={false}
+                                        className="mb-[2px] h-[58px] w-[58px] p-0 flex items-center justify-center text-xl"
+                                    />
                                 )}
                             </div>
                         ))}
@@ -406,28 +390,27 @@ export default function SignupPage() {
                         <Button
                             variant="outline"
                             onClick={addInviteField}
-                            className="w-full"
+                            fullWidth={true}
                             disabled={loading}
-                        >
-                            + Add Another
-                        </Button>
+                            label="+ Add Another"
+                        />
 
                         <div className="flex gap-2">
                             <Button
                                 onClick={handleBack}
                                 variant="outline"
-                                className="flex-1"
+                                fullWidth={true}
                                 disabled={loading}
-                            >
-                                <ArrowLeft className="mr-2 h-4 w-4" /> Back
-                            </Button>
+                                icon={<IconChevronLeft className="w-4 h-4" />}
+                                label="Back"
+                            />
                             <Button
                                 onClick={handleSignup}
-                                className="flex-1"
+                                fullWidth={true}
                                 disabled={loading}
-                            >
-                                {loading ? 'Creating Account...' : 'Create Account'}
-                            </Button>
+                                variant={loading ? 'disabled' : 'primary'}
+                                label={loading ? 'Creating Account...' : 'Create Account'}
+                            />
                         </div>
                     </div>
                 )}

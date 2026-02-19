@@ -2,11 +2,9 @@
 
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Button, TextInput } from '@/components/ui1'
+import { IconChevronLeft, IconCheckCircle } from '@/components/ui1/icons'
 import Link from 'next/link'
-import { ArrowLeft, CheckCircle } from 'lucide-react'
 
 export default function ForgotPasswordPage() {
     const [email, setEmail] = useState('')
@@ -57,17 +55,19 @@ export default function ForgotPasswordPage() {
             <div className="flex min-h-screen items-center justify-center">
                 <div className="w-full max-w-md space-y-8 px-4">
                     <div className="text-center">
-                        <CheckCircle className="mx-auto h-12 w-12 text-green-500" />
+                        <div className="mx-auto flex justify-center">
+                            <IconCheckCircle className="h-12 w-12 text-green-500" />
+                        </div>
                         <h1 className="mt-4 text-3xl font-bold">Check Your Email</h1>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                        <p className="mt-2 text-sm text-subtle-dark">
                             We've sent a password reset link to:
                         </p>
-                        <p className="mt-1 font-medium">{email}</p>
+                        <p className="mt-1 font-medium text-body">{email}</p>
                     </div>
 
-                    <div className="rounded-lg bg-muted p-4 text-sm">
-                        <p className="font-medium">What's next?</p>
-                        <ol className="mt-2 list-inside list-decimal space-y-1 text-muted-foreground">
+                    <div className="rounded-lg bg-zinc-50 p-4 text-sm">
+                        <p className="font-medium text-dark">What's next?</p>
+                        <ol className="mt-2 list-inside list-decimal space-y-1 text-subtle-dark">
                             <li>Check your email inbox</li>
                             <li>Click the reset password link</li>
                             <li>Enter your new password</li>
@@ -75,8 +75,8 @@ export default function ForgotPasswordPage() {
                     </div>
 
                     <div className="text-center">
-                        <Link href="/login" className="text-primary hover:underline">
-                            <ArrowLeft className="mr-2 inline h-4 w-4" />
+                        <Link href="/login" className="flex items-center justify-center text-action hover:underline gap-2">
+                            <IconChevronLeft className="h-4 w-4" />
                             Back to login
                         </Link>
                     </div>
@@ -91,32 +91,31 @@ export default function ForgotPasswordPage() {
             <div className="w-full max-w-md space-y-8 px-4">
                 <div className="text-center">
                     <h1 className="text-3xl font-bold">Reset Password</h1>
-                    <p className="mt-2 text-sm text-muted-foreground">
+                    <p className="mt-2 text-sm text-subtle-dark">
                         Enter your email to receive a password reset link
                     </p>
                 </div>
 
                 {/* BACK TO LOGIN LINK - ABOVE FORM */}
                 <div className="text-center text-sm mb-4">
-                    <Link href="/login" className="text-muted-foreground hover:text-primary">
+                    <Link href="/login" className="text-subtle-dark hover:text-action">
                         ← Back to login
                     </Link>
                 </div>
 
                 {error && (
-                    <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                    <div className="rounded-md bg-error-container p-3 text-sm text-error">
                         {error}
                     </div>
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div className="space-y-2">
-                        <Label htmlFor="email">Email</Label>
-                        <Input
-                            id="email"
+                        <TextInput
+                            label="Email"
                             type="email"
                             value={email}
-                            onChange={e => setEmail(e.target.value)}
+                            onChange={setEmail}
                             placeholder="you@example.com"
                             disabled={loading}
                             required
@@ -125,17 +124,17 @@ export default function ForgotPasswordPage() {
 
                     <Button
                         type="submit"
-                        className="w-full"
+                        fullWidth={true}
                         disabled={loading}
-                    >
-                        {loading ? 'Sending...' : 'Send Reset Link'}
-                    </Button>
+                        variant={loading ? 'disabled' : 'primary'}
+                        label={loading ? 'Sending...' : 'Send Reset Link'}
+                    />
                 </form>
 
                 <div className="text-center text-sm space-y-2">
                     <div>
-                        <span className="text-muted-foreground">Don't have an account? </span>
-                        <Link href="/signup" className="text-primary hover:underline">
+                        <span className="text-subtle-dark">Don't have an account? </span>
+                        <Link href="/signup" className="text-action hover:underline">
                             Sign up
                         </Link>
                     </div>

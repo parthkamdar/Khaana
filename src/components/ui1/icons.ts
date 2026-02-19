@@ -15,6 +15,11 @@ export { default as IconEco } from '@material-symbols/svg-400/outlined/eco.svg'
 export { default as IconChecklist } from '@material-symbols/svg-400/outlined/checklist.svg'
 export { default as IconPerson } from '@material-symbols/svg-400/outlined/person.svg'
 
+// --- Auth / Form ---
+export { default as IconVisibility } from '@material-symbols/svg-400/outlined/visibility.svg'
+export { default as IconVisibilityOff } from '@material-symbols/svg-400/outlined/visibility_off.svg'
+export { default as IconCheckCircle } from '@material-symbols/svg-400/outlined/check_circle.svg'
+
 // --- Actions ---
 export { default as IconSearch } from '@material-symbols/svg-400/outlined/search.svg'
 export { default as IconClose } from '@material-symbols/svg-400/outlined/close.svg'

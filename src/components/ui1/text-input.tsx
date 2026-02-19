@@ -8,10 +8,11 @@ export interface TextInputProps
     onChange: (value: string) => void
     error?: string
     className?: string
+    suffix?: React.ReactNode
 }
 
 const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
-    ({ className, label, value, onChange, error, ...props }, ref) => {
+    ({ className, label, value, onChange, error, suffix, ...props }, ref) => {
         const hasValue = value.length > 0;
 
         return (
@@ -22,6 +23,7 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
                         type="text"
                         className={cn(
                             'peer block w-full rounded-sm border p-4 text-body text-dark placeholder-transparent focus:outline-none transition-colors',
+                            suffix && 'pr-12',
                             error
                                 ? 'border-error focus:border-error'
                                 : 'border-border focus:border-dark'
@@ -46,13 +48,21 @@ const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
                     >
                         {label}
                     </label>
+                    {suffix && (
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                            {suffix}
+                        </div>
+                    )}
                 </div>
-                {error && (
-                    <span className="mt-1 text-label text-error block">
-                        {error}
-                    </span>
-                )}
-            </div>
+
+                {
+                    error && (
+                        <span className="mt-1 text-label text-error block">
+                            {error}
+                        </span>
+                    )
+                }
+            </div >
         )
     }
 )

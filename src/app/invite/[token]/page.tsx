@@ -3,9 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Button, TextInput, IconButton } from '@/components/ui1'
+import { IconVisibility, IconVisibilityOff } from '@/components/ui1/icons'
 import Link from 'next/link'
 
 interface InviteData {
@@ -30,6 +29,8 @@ export default function InviteAcceptPage() {
     const [name, setName] = useState('')
     const [password, setPassword] = useState('')
     const [confirmPassword, setConfirmPassword] = useState('')
+    const [showPassword, setShowPassword] = useState(false)
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
     // Fetch and validate invite on mount
     useEffect(() => {
@@ -189,11 +190,11 @@ export default function InviteAcceptPage() {
                 <div className="w-full max-w-md space-y-8 px-4">
                     <div className="text-center">
                         <h1 className="text-3xl font-bold">Invalid Invite</h1>
-                        <p className="mt-2 text-sm text-destructive">{error}</p>
+                        <p className="mt-2 text-sm text-error">{error}</p>
                     </div>
 
                     <div className="text-center">
-                        <Link href="/signup" className="text-primary hover:underline">
+                        <Link href="/signup" className="text-action hover:underline">
                             Sign up for a new account
                         </Link>
                     </div>
@@ -215,26 +216,26 @@ export default function InviteAcceptPage() {
 
                 {/* BACK TO LOGIN LINK - ABOVE FORM */}
                 <div className="text-center text-sm mb-4">
-                    <Link href="/login" className="text-muted-foreground hover:text-primary">
+                    <Link href="/login" className="text-muted-foreground hover:text-action">
                         ← Already have an account? Login
                     </Link>
                 </div>
 
                 {error && (
-                    <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                    <div className="rounded-md bg-error-container p-3 text-sm text-error">
                         {error}
                     </div>
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div className="space-y-2">
-                        <Label htmlFor="email">Email</Label>
-                        <Input
+                        <TextInput
+                            label="Email"
                             id="email"
                             type="email"
                             value={invite?.email || ''}
-                            disabled
-                            className="bg-muted"
+                            disabled={true}
+                            onChange={() => { }} // Read-only
                         />
                         <p className="text-xs text-muted-foreground">
                             This email was invited to join the household
@@ -242,12 +243,12 @@ export default function InviteAcceptPage() {
                     </div>
 
                     <div className="space-y-2">
-                        <Label htmlFor="name">Full Name</Label>
-                        <Input
+                        <TextInput
+                            label="Full Name"
                             id="name"
                             type="text"
                             value={name}
-                            onChange={e => setName(e.target.value)}
+                            onChange={(val) => setName(val)}
                             placeholder="John Doe"
                             disabled={submitting}
                             required
@@ -255,15 +256,26 @@ export default function InviteAcceptPage() {
                     </div>
 
                     <div className="space-y-2">
-                        <Label htmlFor="password">Password</Label>
-                        <Input
+                        <TextInput
+                            label="Password"
                             id="password"
-                            type="password"
+                            type={showPassword ? 'text' : 'password'}
                             value={password}
-                            onChange={e => setPassword(e.target.value)}
+                            onChange={(val) => setPassword(val)}
                             placeholder="••••••••"
                             disabled={submitting}
                             required
+                            suffix={
+                                <IconButton
+                                    type="button"
+                                    icon={showPassword
+                                        ? <IconVisibilityOff className="w-5 h-5 text-subtle-dark" />
+                                        : <IconVisibility className="w-5 h-5 text-subtle-dark" />
+                                    }
+                                    ariaLabel={showPassword ? 'Hide password' : 'Show password'}
+                                    onClick={() => setShowPassword(!showPassword)}
+                                />
+                            }
                         />
                         <p className="text-xs text-muted-foreground">
                             At least 8 characters
@@ -271,29 +283,39 @@ export default function InviteAcceptPage() {
                     </div>
 
                     <div className="space-y-2">
-                        <Label htmlFor="confirmPassword">Confirm Password</Label>
-                        <Input
+                        <TextInput
+                            label="Confirm Password"
                             id="confirmPassword"
-                            type="password"
+                            type={showConfirmPassword ? 'text' : 'password'}
                             value={confirmPassword}
-                            onChange={e => setConfirmPassword(e.target.value)}
+                            onChange={(val) => setConfirmPassword(val)}
                             placeholder="••••••••"
                             disabled={submitting}
                             required
+                            suffix={
+                                <IconButton
+                                    type="button"
+                                    icon={showConfirmPassword
+                                        ? <IconVisibilityOff className="w-5 h-5 text-subtle-dark" />
+                                        : <IconVisibility className="w-5 h-5 text-subtle-dark" />
+                                    }
+                                    ariaLabel={showConfirmPassword ? 'Hide password' : 'Show password'}
+                                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                />
+                            }
                         />
                     </div>
 
                     <Button
                         type="submit"
-                        className="w-full"
+                        fullWidth={true}
                         disabled={submitting}
-                    >
-                        {submitting ? 'Creating Account...' : 'Join Household'}
-                    </Button>
+                        label={submitting ? 'Creating Account...' : 'Join Household'}
+                    />
                 </form>
 
                 <div className="text-center text-sm">
-                    <Link href="/login" className="text-primary hover:underline">
+                    <Link href="/login" className="text-action hover:underline">
                         Already have an account? Sign in
                     </Link>
                 </div>
