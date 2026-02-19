@@ -1,42 +1,20 @@
 'use client'
 
-import { useEffect } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import {
-    Sheet,
-    SheetContent,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet'
+import { useState, useEffect } from 'react'
+import { BottomSheet, TextInput, FormFooter, Button } from '@/components/ui1'
 import { type Ingredient } from '../types'
-
-const ingredientSchema = z.object({
-    name: z.string().min(1, 'Name is required'),
-    protein_per_100g: z.coerce.number().min(0).max(100),
-    carbs_per_100g: z.coerce.number().min(0).max(100),
-    fats_per_100g: z.coerce.number().min(0).max(100),
-    fibre_per_100g: z.coerce.number().min(0).max(100),
-})
-
-type IngredientFormValues = z.infer<typeof ingredientSchema>
-
-const EMPTY_FORM_VALUES: IngredientFormValues = {
-    name: '',
-    protein_per_100g: 0,
-    carbs_per_100g: 0,
-    fats_per_100g: 0,
-    fibre_per_100g: 0,
-}
 
 interface IngredientSheetProps {
     open: boolean
     onOpenChange: (open: boolean) => void
     ingredient?: Ingredient | null
-    onSave: (data: IngredientFormValues) => void
+    onSave: (data: {
+        name: string
+        protein_per_100g: number
+        carbs_per_100g: number
+        fats_per_100g: number
+        fibre_per_100g: number
+    }) => void
     isLoading?: boolean
 }
 
@@ -47,106 +25,137 @@ export function IngredientSheet({
     onSave,
     isLoading,
 }: IngredientSheetProps) {
-    const isEditing = !!ingredient
-
-    const form = useForm<IngredientFormValues>({
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- z.coerce produces incompatible resolver types
-        resolver: zodResolver(ingredientSchema) as any,
-        defaultValues: EMPTY_FORM_VALUES,
-    })
+    const [name, setName] = useState('')
+    const [protein, setProtein] = useState('')
+    const [carbs, setCarbs] = useState('')
+    const [fats, setFats] = useState('')
+    const [fibre, setFibre] = useState('')
+    const [errors, setErrors] = useState<Record<string, string>>({})
 
     useEffect(() => {
-        if (ingredient) {
-            form.reset({
-                name: ingredient.name,
-                protein_per_100g: ingredient.protein_per_100g ?? 0,
-                carbs_per_100g: ingredient.carbs_per_100g ?? 0,
-                fats_per_100g: ingredient.fats_per_100g ?? 0,
-                fibre_per_100g: ingredient.fibre_per_100g ?? 0,
-            })
-        } else {
-            form.reset(EMPTY_FORM_VALUES)
+        if (open) {
+            if (ingredient) {
+                // Populate from ingredient
+                setName(ingredient.name)
+                setProtein(String(ingredient.protein_per_100g ?? ''))
+                setCarbs(String(ingredient.carbs_per_100g ?? ''))
+                setFats(String(ingredient.fats_per_100g ?? ''))
+                setFibre(String(ingredient.fibre_per_100g ?? ''))
+            } else {
+                // Clear all fields
+                setName('')
+                setProtein('')
+                setCarbs('')
+                setFats('')
+                setFibre('')
+            }
+            // Clear errors on open
+            setErrors({})
         }
-    }, [ingredient, form])
+    }, [open, ingredient])
+
+    const handleSave = () => {
+        // Validation
+        const newErrors: Record<string, string> = {}
+        if (!name.trim()) {
+            newErrors.name = 'Name is required'
+        }
+
+        // Validate numbers if needed, but per spec "Empty string is allowed and treated as 0"
+        // and standard parseFloat handles numbers. 
+        // We will just verify they are not NaN if non-empty, but parseFloat('') is NaN.
+        // Spec: "Empty string is allowed and treated as 0."
+        // So we can just safe parse.
+
+        if (Object.keys(newErrors).length > 0) {
+            setErrors(newErrors)
+            return
+        }
+
+        onSave({
+            name,
+            protein_per_100g: protein ? parseFloat(protein) : 0,
+            carbs_per_100g: carbs ? parseFloat(carbs) : 0,
+            fats_per_100g: fats ? parseFloat(fats) : 0,
+            fibre_per_100g: fibre ? parseFloat(fibre) : 0,
+        })
+    }
 
     return (
-        <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent side="bottom" className="h-auto max-h-[90vh] rounded-t-xl">
-                <SheetHeader className="text-left">
-                    <SheetTitle>{isEditing ? 'Edit ingredient' : 'New ingredient'}</SheetTitle>
-                </SheetHeader>
+        <BottomSheet
+            open={open}
+            onClose={() => onOpenChange(false)}
+            title={ingredient ? "Edit ingredient" : "Add ingredient"}
+            showCloseButton={true}
+        >
+            {/* Name field */}
+            <TextInput
+                label="Name"
+                value={name}
+                onChange={(v) => {
+                    setName(v)
+                    if (errors.name) {
+                        setErrors(prev => ({ ...prev, name: '' }))
+                    }
+                }}
+                error={errors.name}
+                placeholder="Enter something..."
+            />
 
-                <form onSubmit={form.handleSubmit((data) => onSave(data))} className="mt-6 space-y-4">
-                    <div>
-                        <label className="text-sm font-medium">Name</label>
-                        <Input
-                            {...form.register('name')}
-                            placeholder="Chole, Rajma, Paneer etc..."
-                            className="mt-1"
-                        />
-                        {form.formState.errors.name && (
-                            <p className="text-sm text-red-500 mt-1">
-                                {form.formState.errors.name.message}
-                            </p>
-                        )}
-                    </div>
+            {/* "Macros" section header */}
+            <p className="text-label text-subtle-dark mt-4">Macros</p>
 
-                    <p className="text-sm font-medium text-zinc-700">Nutrition content (per 100g)</p>
+            {/* "Generate via AI" button — DISABLED, above macro fields */}
+            <div className="mt-4">
+                <Button
+                    variant="disabled"
+                    size="large"
+                    fullWidth={true}
+                    label="Generate via AI"
+                    disabled={true}
+                />
+            </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="text-sm font-medium">Protein</label>
-                            <Input
-                                type="number"
-                                step="0.1"
-                                {...form.register('protein_per_100g')}
-                                className="mt-1"
-                            />
-                        </div>
-                        <div>
-                            <label className="text-sm font-medium">Carbohydrates</label>
-                            <Input
-                                type="number"
-                                step="0.1"
-                                {...form.register('carbs_per_100g')}
-                                className="mt-1"
-                            />
-                        </div>
-                        <div>
-                            <label className="text-sm font-medium">Fats</label>
-                            <Input
-                                type="number"
-                                step="0.1"
-                                {...form.register('fats_per_100g')}
-                                className="mt-1"
-                            />
-                        </div>
-                        <div>
-                            <label className="text-sm font-medium">Fibre</label>
-                            <Input
-                                type="number"
-                                step="0.1"
-                                {...form.register('fibre_per_100g')}
-                                className="mt-1"
-                            />
-                        </div>
-                    </div>
+            {/* Macro input fields — 16px gap between each */}
+            <div className="mt-4 flex flex-col gap-4">
+                <TextInput
+                    label="Protein per 100gms"
+                    value={protein}
+                    onChange={setProtein}
+                    type="number"
+                    inputMode="decimal"
+                />
+                <TextInput
+                    label="Carbs per 100gms"
+                    value={carbs}
+                    onChange={setCarbs}
+                    type="number"
+                    inputMode="decimal"
+                />
+                <TextInput
+                    label="Fibre per 100gms"
+                    value={fibre}
+                    onChange={setFibre}
+                    type="number"
+                    inputMode="decimal"
+                />
+                <TextInput
+                    label="Fats per 100gms"
+                    value={fats}
+                    onChange={setFats}
+                    type="number"
+                    inputMode="decimal"
+                />
+            </div>
 
-                    <div className="flex gap-3 pt-4">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => onOpenChange(false)}
-                            className="flex-1"
-                        >
-                            Cancel
-                        </Button>
-                        <Button type="submit" disabled={isLoading} className="flex-1">
-                            {isLoading ? 'Saving...' : 'Save'}
-                        </Button>
-                    </div>
-                </form>
-            </SheetContent>
-        </Sheet>
+            {/* FormFooter */}
+            <div className="mt-6">
+                <FormFooter
+                    onCancel={() => onOpenChange(false)}
+                    onSave={handleSave}
+                    isLoading={isLoading}
+                />
+            </div>
+        </BottomSheet>
     )
 }

@@ -1,190 +1,57 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
-import { Search, Plus, Pencil, Trash2 } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { useState } from 'react'
+import { PageHeader, SearchInput, IngredientTable, ConfirmationDialog } from '@/components/ui1'
 import { type Ingredient } from '../types'
-import { useIngredients, useCreateIngredient, useUpdateIngredient, useDeleteIngredient } from '../hooks/use-ingredients'
+import { useIngredients, useDeleteIngredient, useCreateIngredient, useUpdateIngredient } from '../hooks/use-ingredients'
 import { IngredientSheet } from './ingredient-sheet'
-
-interface SwipeableRowProps {
-    ingredient: Ingredient
-    isOpen: boolean
-    onOpen: () => void
-    onClose: () => void
-    onEdit: (ing: Ingredient) => void
-    onDelete: (id: string) => void
-}
-
-function SwipeableRow({ ingredient, isOpen, onOpen, onClose, onEdit, onDelete }: SwipeableRowProps) {
-    const [offset, setOffset] = useState(0)
-    const [isDragging, setIsDragging] = useState(false)
-    const startX = useRef<number | null>(null)
-    const isClick = useRef(true)
-
-    useEffect(() => {
-        if (!isDragging) {
-            setOffset(isOpen ? -100 : 0)
-        }
-    }, [isOpen, isDragging])
-
-    const handleStart = (clientX: number) => {
-        startX.current = clientX
-        setIsDragging(true)
-        isClick.current = true
-    }
-
-    const handleMove = (clientX: number) => {
-        if (startX.current === null) return
-
-        const delta = clientX - startX.current
-
-        if (Math.abs(delta) > 5) {
-            isClick.current = false
-        }
-
-        if (!isOpen) {
-            if (delta < 0) {
-                setOffset(Math.max(delta, -100))
-            }
-        } else {
-            if (delta > 0) {
-                setOffset(Math.min(-100 + delta, 0))
-            }
-        }
-    }
-
-    const handleEnd = () => {
-        if (startX.current === null) return
-        setIsDragging(false)
-        startX.current = null
-
-        const SNAP_THRESHOLD = -50
-
-        if (!isOpen) {
-            if (offset < SNAP_THRESHOLD) {
-                onOpen()
-            } else {
-                setOffset(0)
-            }
-        } else {
-            if (offset > SNAP_THRESHOLD) {
-                onClose()
-            } else {
-                setOffset(-100)
-            }
-        }
-    }
-
-    const onTouchStart = (e: React.TouchEvent) => handleStart(e.touches[0].clientX)
-    const onTouchMove = (e: React.TouchEvent) => handleMove(e.touches[0].clientX)
-    const onTouchEnd = () => handleEnd()
-
-    const onMouseDown = (e: React.MouseEvent) => handleStart(e.clientX)
-    const onMouseMove = (e: React.MouseEvent) => {
-        if (isDragging) handleMove(e.clientX)
-    }
-    const onMouseUp = () => {
-        if (isDragging) handleEnd()
-    }
-    const onMouseLeave = () => {
-        if (isDragging) handleEnd()
-    }
-
-    const onClick = (e: React.MouseEvent) => {
-        if (!isClick.current) {
-            e.stopPropagation()
-            e.preventDefault()
-        }
-    }
-
-    return (
-        <div className="relative overflow-hidden border-b border-zinc-100 last:border-0">
-            <div className="absolute right-0 top-0 bottom-0 flex items-center gap-1 px-2 bg-zinc-50 z-0">
-                <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={(e) => {
-                        e.stopPropagation()
-                        onEdit(ingredient)
-                    }}
-                    className="h-8 w-8 rounded-full"
-                >
-                    <Pencil className="w-4 h-4 text-zinc-600" />
-                </Button>
-                <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={(e) => {
-                        e.stopPropagation()
-                        onDelete(ingredient.id)
-                    }}
-                    className="h-8 w-8 rounded-full text-red-500 hover:text-red-600 hover:bg-red-50"
-                >
-                    <Trash2 className="w-4 h-4" />
-                </Button>
-            </div>
-
-            <div
-                className={cn(
-                    "relative z-10 grid grid-cols-[1fr_repeat(4,3.5rem)] gap-2 items-center py-3 px-4 bg-white transition-transform touch-pan-y",
-                    !isDragging && "duration-300 ease-out"
-                )}
-                style={{ transform: `translateX(${offset}px)` }}
-                onTouchStart={onTouchStart}
-                onTouchMove={onTouchMove}
-                onTouchEnd={onTouchEnd}
-                onMouseDown={onMouseDown}
-                onMouseMove={onMouseMove}
-                onMouseUp={onMouseUp}
-                onMouseLeave={onMouseLeave}
-                onClick={onClick}
-            >
-                <div className="font-medium truncate pr-2">{ingredient.name}</div>
-                <div className="text-left text-sm text-zinc-600 truncate">{ingredient.protein_per_100g ?? 0}</div>
-                <div className="text-left text-sm text-zinc-600 truncate">{ingredient.carbs_per_100g ?? 0}</div>
-                <div className="text-left text-sm text-zinc-600 truncate">{ingredient.fats_per_100g ?? 0}</div>
-                <div className="text-left text-sm text-zinc-600 truncate">{ingredient.fibre_per_100g ?? 0}</div>
-            </div>
-        </div>
-    )
-}
 
 export function IngredientsList() {
     const [search, setSearch] = useState('')
     const [sheetOpen, setSheetOpen] = useState(false)
     const [editingIngredient, setEditingIngredient] = useState<Ingredient | null>(null)
-
-    const [swipedId, setSwipedId] = useState<string | null>(null)
+    const [deletingId, setDeletingId] = useState<string | null>(null)
 
     const { data: ingredients, isLoading, error } = useIngredients()
+    const deleteMutation = useDeleteIngredient()
     const createMutation = useCreateIngredient()
     const updateMutation = useUpdateIngredient()
-    const deleteMutation = useDeleteIngredient()
 
     const filteredIngredients = ingredients?.filter((ing) =>
         ing.name.toLowerCase().includes(search.toLowerCase())
     )
 
+    const tableRows = filteredIngredients?.map(ing => ({
+        id: ing.id,
+        name: ing.name,
+        protein: ing.protein_per_100g ?? 0,
+        carbs: ing.carbs_per_100g ?? 0,
+        fibre: ing.fibre_per_100g ?? 0,
+        fats: ing.fats_per_100g ?? 0,
+    })) || []
+
     const handleAdd = () => {
         setEditingIngredient(null)
         setSheetOpen(true)
-        setSwipedId(null)
     }
 
-    const handleEdit = (ingredient: Ingredient) => {
-        setEditingIngredient(ingredient)
-        setSheetOpen(true)
-        setSwipedId(null)
-    }
-
-    const handleDelete = async (id: string) => {
-        if (confirm('Delete this ingredient?')) {
-            await deleteMutation.mutateAsync(id)
+    const handleEdit = (id: string) => {
+        const ingredient = ingredients?.find(i => i.id === id)
+        if (ingredient) {
+            setEditingIngredient(ingredient)
+            setSheetOpen(true)
         }
-        setSwipedId(null)
+    }
+
+    const handleDeleteClick = (id: string) => {
+        setDeletingId(id)
+    }
+
+    const handleDeleteConfirm = async () => {
+        if (deletingId) {
+            await deleteMutation.mutateAsync(deletingId)
+            setDeletingId(null)
+        }
     }
 
     const handleSave = async (data: {
@@ -203,65 +70,49 @@ export function IngredientsList() {
         setEditingIngredient(null)
     }
 
-    const handleContainerClick = () => {
-        if (swipedId) setSwipedId(null)
-    }
-
     if (isLoading) {
-        return <div className="p-4 text-zinc-500">Loading ingredients...</div>
+        return <div className="p-6 text-subtle-dark">Loading ingredients...</div>
     }
 
     if (error) {
-        return <div className="p-4 text-red-500">Failed to load ingredients</div>
+        return <div className="p-6 text-error">Failed to load ingredients</div>
     }
 
     return (
-        <div className="flex flex-col h-full bg-white" onClick={handleContainerClick}>
-            <div className="flex items-center justify-between p-4 bg-white z-20">
-                <h1 className="text-xl font-semibold">Ingredients</h1>
-                <Button onClick={handleAdd} size="sm" className="rounded-full">
-                    <Plus className="w-4 h-4 mr-1" />
-                    Add
-                </Button>
+        <div className="flex flex-col h-full bg-white px-6 pt-6">
+            <PageHeader title="Ingredients" onAdd={handleAdd} />
+
+            <div className="mt-9">
+                <SearchInput
+                    placeholder="Find your ingredients"
+                    value={search}
+                    onChange={setSearch}
+                />
             </div>
 
-            <div className="px-4 pb-4 bg-white z-20">
-                <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
-                    <Input
-                        placeholder="Search"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        className="pl-9 bg-zinc-50 border-0"
-                    />
-                </div>
-            </div>
-
-            <div className="grid grid-cols-[1fr_repeat(4,3.5rem)] gap-2 px-4 py-2 bg-zinc-50 border-y border-zinc-100 text-xs font-semibold text-zinc-500 uppercase tracking-wider z-20">
-                <div className="pl-1">Name</div>
-                <div className="text-left">Protein</div>
-                <div className="text-left">Carbs</div>
-                <div className="text-left">Fats</div>
-                <div className="text-left">Fibre</div>
-            </div>
-
-            <div className="flex-1 overflow-auto">
-                {filteredIngredients?.map((ingredient) => (
-                    <SwipeableRow
-                        key={ingredient.id}
-                        ingredient={ingredient}
-                        isOpen={swipedId === ingredient.id}
-                        onOpen={() => setSwipedId(ingredient.id)}
-                        onClose={() => setSwipedId(null)}
+            <div className="mt-6 flex-1 overflow-hidden">
+                {tableRows.length > 0 ? (
+                    <IngredientTable
+                        rows={tableRows}
                         onEdit={handleEdit}
-                        onDelete={handleDelete}
+                        onDelete={handleDeleteClick}
                     />
-                ))}
-
-                {filteredIngredients?.length === 0 && (
-                    <p className="text-center text-zinc-500 py-8">No ingredients found</p>
+                ) : (
+                    <p className="text-center text-subtle-dark py-8">No ingredients found</p>
                 )}
             </div>
+
+            <ConfirmationDialog
+                open={!!deletingId}
+                title="Delete ingredient"
+                description="Are you sure you want to delete this ingredient? This cannot be undone."
+                confirmLabel="Delete"
+                cancelLabel="Cancel"
+                variant="danger"
+                onConfirm={handleDeleteConfirm}
+                onCancel={() => setDeletingId(null)}
+                isLoading={deleteMutation.isPending}
+            />
 
             <IngredientSheet
                 open={sheetOpen}

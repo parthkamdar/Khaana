@@ -61,16 +61,16 @@ export function IngredientTable({
                             {row.name}
                         </div>
                         <div className="w-[72px] text-body-s font-medium text-dark px-2 text-right shrink-0">
-                            {Math.round(row.protein)}
+                            {row.protein.toFixed(1)}
                         </div>
                         <div className="w-[72px] text-body-s font-medium text-dark px-2 text-right shrink-0">
-                            {Math.round(row.carbs)}
+                            {row.carbs.toFixed(1)}
                         </div>
                         <div className="w-[72px] text-body-s font-medium text-dark px-2 text-right shrink-0">
-                            {Math.round(row.fibre)}
+                            {row.fibre.toFixed(1)}
                         </div>
                         <div className="w-[72px] text-body-s font-medium text-dark px-2 text-right shrink-0">
-                            {Math.round(row.fats)}
+                            {row.fats.toFixed(1)}
                         </div>
                         <div className="w-[72px] flex items-center justify-end px-2 gap-1 shrink-0">
                             <IconButton

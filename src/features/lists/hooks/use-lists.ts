@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { createClient } from '@/lib/supabase/client'
-import { type List, type ListInsert, type ListUpdate } from '../types'
+import { type List, type ListInsert, type ListUpdate, type ListWithItemCount } from '../types'
 
 export const listKeys = {
     all: ['lists'] as const,
@@ -15,11 +15,11 @@ export function useLists() {
             const supabase = createClient()
             const { data, error } = await supabase
                 .from('lists')
-                .select('*')
+                .select('*, items(id)')
                 .order('created_at', { ascending: false })
 
             if (error) throw error
-            return data as List[]
+            return data as ListWithItemCount[]
         },
     })
 }

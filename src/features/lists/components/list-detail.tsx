@@ -2,11 +2,9 @@
 
 import { useMemo, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
+import { DetailHeader, ListItem as UI1ListItem } from '@/components/ui1'
 import { useList, useDeleteOldCheckedItems } from '../hooks/use-lists'
 import { useAddItem, useUpdateItem, useToggleItem, useDeleteItem } from '../hooks/use-items'
-import { ListItem } from './list-item'
-import { AddItemInput } from './add-item-input'
 
 interface ListDetailProps {
     id: string
@@ -29,13 +27,13 @@ export function ListDetail({ id }: ListDetailProps) {
     const { uncheckedItems, checkedItems } = useMemo(() => {
         if (!list?.items) return { uncheckedItems: [], checkedItems: [] }
 
-        const unchecked = list.items
-            .filter((item) => !item.is_checked)
-            .sort((a, b) => a.position - b.position)
+        // Sort by position (assuming position exists based on previous file content)
+        // If items don't have position in the type definition yet, we might need to check that.
+        // But assuming generic Item type has it from supabase types.
+        const sortedItems = [...list.items].sort((a, b) => (a.position || 0) - (b.position || 0))
 
-        const checked = list.items
-            .filter((item) => item.is_checked)
-            .sort((a, b) => a.position - b.position)
+        const unchecked = sortedItems.filter((item) => !item.is_checked)
+        const checked = sortedItems.filter((item) => item.is_checked)
 
         return { uncheckedItems: unchecked, checkedItems: checked }
     }, [list?.items])
@@ -44,75 +42,99 @@ export function ListDetail({ id }: ListDetailProps) {
         toggleMutation.mutate({ id: itemId, listId: id, isChecked })
     }
 
-    function handleUpdate(itemId: string, text: string): void {
-        updateMutation.mutate({ id: itemId, listId: id, text })
-    }
-
-    function handleDelete(itemId: string): void {
-        deleteMutation.mutate({ id: itemId, listId: id })
+    function handleTextChange(itemId: string, text: string): void {
+        if (text.trim() === '') {
+            deleteMutation.mutate({ id: itemId, listId: id })
+        } else {
+            updateMutation.mutate({ id: itemId, listId: id, text })
+        }
     }
 
     function handleAdd(text: string): void {
+        if (!text.trim()) return
         addMutation.mutate({ listId: id, text })
     }
 
     if (isLoading) {
         return (
-            <div className="p-4">
-                <p className="text-zinc-500">Loading...</p>
-            </div>
+            <div className="p-6 text-subtle-dark">Loading...</div>
         )
     }
 
     if (error || !list) {
         return (
-            <div className="p-4">
-                <p className="text-red-500">Failed to load list</p>
-            </div>
+            <div className="p-6 text-error">Failed to load list</div>
         )
     }
 
+    const emptyRowCount = uncheckedItems.length === 0 ? 3 : 1
+    const emptyRows = Array.from({ length: emptyRowCount })
+
     return (
-        <div className="flex flex-col h-full">
-            <div className="p-4 border-b">
-                <button
-                    onClick={() => router.back()}
-                    className="mb-2 text-zinc-500 hover:text-zinc-700"
-                >
-                    <ArrowLeft className="w-5 h-5" />
-                </button>
-                <h1 className="text-xl font-semibold">{list.title}</h1>
-                {list.description && (
-                    <p className="text-sm text-zinc-500 mt-1">{list.description}</p>
-                )}
-            </div>
+        <div className="flex flex-col h-full bg-white px-6 pt-6">
+            {/* Header */}
+            <DetailHeader title={list.title} onBack={() => router.back()} />
 
-            <div className="flex-1 overflow-auto px-4">
+            {/* Description — below title */}
+            {list.description && (
+                <p className="text-body-s text-subtle-dark mt-1 truncate">
+                    {list.description}
+                </p>
+            )}
+
+            {/* Items area — scrollable */}
+            <div className="flex-1 overflow-auto mt-6">
+
+                {/* Unchecked items */}
                 {uncheckedItems.map((item) => (
-                    <ListItem
+                    <UI1ListItem
                         key={item.id}
-                        item={item}
+                        id={item.id}
+                        text={item.text}
+                        checked={false}
                         onToggle={handleToggle}
-                        onUpdate={handleUpdate}
-                        onDelete={handleDelete}
+                        onTextChange={handleTextChange}
                     />
                 ))}
 
-                <AddItemInput onAdd={handleAdd} isAdding={addMutation.isPending} />
+                {/* Empty input rows — show 3 when NO unchecked items exist, otherwise show 1 */}
+                {emptyRows.map((_, i) => (
+                    <UI1ListItem
+                        key={`new-${i}`}
+                        id={`new-${i}`}
+                        text=""
+                        checked={false}
+                        isNew={true}
+                        placeholder="Type something here..."
+                        onToggle={() => { }}
+                        onTextChange={() => { }}
+                        onSubmitNew={handleAdd}
+                    />
+                ))}
 
+                {/* Completed section */}
                 {checkedItems.length > 0 && (
-                    <div className="my-4 border-t border-zinc-200" />
+                    <>
+                        <div className="mt-4 mb-2">
+                            <p className="text-label-xs font-semibold text-subtle-dark">
+                                Completed items
+                            </p>
+                            <p className="text-label-xs font-semibold text-subtle-dark">
+                                Items will disappear after 24hrs
+                            </p>
+                        </div>
+                        {checkedItems.map((item) => (
+                            <UI1ListItem
+                                key={item.id}
+                                id={item.id}
+                                text={item.text}
+                                checked={true}
+                                onToggle={handleToggle}
+                                onTextChange={() => { }}
+                            />
+                        ))}
+                    </>
                 )}
-
-                {checkedItems.map((item) => (
-                    <ListItem
-                        key={item.id}
-                        item={item}
-                        onToggle={handleToggle}
-                        onUpdate={handleUpdate}
-                        onDelete={handleDelete}
-                    />
-                ))}
             </div>
         </div>
     )
