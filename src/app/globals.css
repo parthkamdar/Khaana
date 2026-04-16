@@ -67,6 +67,11 @@
 
   --color-background: var(--color-base);
   --color-foreground: var(--color-dark);
+  --color-white: #ffffff;
+}
+
+.bg-gradient-primary {
+  background: var(--gradient-primary);
 }
 
 /* =========================================

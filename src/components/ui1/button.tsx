@@ -7,7 +7,7 @@ const buttonVariants = cva(
     {
         variants: {
             variant: {
-                primary: 'bg-subtle-dark text-white',
+                primary: 'bg-subtle-dark',
                 outline: 'bg-transparent border-2 border-border text-dark',
                 danger: 'bg-error-container text-error',
                 disabled: 'bg-[#CCC] text-white pointer-events-none',
@@ -55,10 +55,11 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
                     fixedWidth ? 'w-[120px]' : fullWidth ? 'w-full' : '',
                     className
                 )}
+                style={(!variant || variant === 'primary') ? { color: '#ffffff' } : undefined}
                 disabled={variant === 'disabled' || props.disabled}
                 {...props}
             >
-                {icon && <div className="h-6 w-6 flex items-center justify-center">{icon}</div>}
+                {icon && <div className="h-6 w-6 flex items-center justify-center" style={(!variant || variant === 'primary') ? { color: '#ffffff' } : undefined}>{icon}</div>}
                 {label}
             </button>
         )

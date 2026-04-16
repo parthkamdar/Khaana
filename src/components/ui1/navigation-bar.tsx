@@ -202,7 +202,7 @@ export function NavigationBar({ className }: NavigationBarProps) {
         <>
             <div
                 className={cn(
-                    'fixed bottom-0 left-0 right-0 z-40 flex flex-row justify-between bg-white px-6 py-4 pb-safe shadow-elevation-2-alt',
+                    'fixed bottom-0 left-0 right-0 z-40 flex flex-row justify-between bg-white px-6 py-4 shadow-elevation-2-alt',
                     className
                 )}
             >
@@ -214,7 +214,7 @@ export function NavigationBar({ className }: NavigationBarProps) {
                                 key={index}
                                 ref={setProfileRef}
                                 onClick={handleProfileClick}
-                                className="flex flex-col items-center gap-1 min-w-[56px]"
+                                className="flex flex-col items-center"
                             >
                                 {isActive ? (
                                     <div className="flex items-center justify-center rounded-full bg-gradient-primary p-4 animate-in fade-in duration-200">
@@ -239,11 +239,11 @@ export function NavigationBar({ className }: NavigationBarProps) {
                         <Link
                             key={index}
                             href={item.href!}
-                            className="flex flex-col items-center gap-1 min-w-[56px]"
+                            className="flex flex-col items-center"
                         >
                             {isActive ? (
-                                <div className="flex items-center justify-center rounded-full bg-gradient-primary p-4 animate-in fade-in duration-200">
-                                    <div className="text-white w-6 h-6 [&>svg]:w-full [&>svg]:h-full">
+                                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-primary animate-in fade-in duration-200">
+                                    <div className="w-6 h-6 [&>svg]:w-full [&>svg]:h-full" style={{ color: '#ffffff' }}>
                                         <item.icon className="w-full h-full" />
                                     </div>
                                 </div>

@@ -27,14 +27,11 @@ export function MealSection({ title, slot, onAdd, onRemoveDish }: MealSectionPro
         { calories: 0, protein: 0, carbs: 0, fibre: 0, fats: 0 }
     )
 
-    const addButtonSize = title === 'Lunch' ? 'large' : 'small'
-
     return (
         <UI1MealSection
             title={title}
             macros={macros}
             onAdd={onAdd}
-            addButtonSize={addButtonSize}
         >
             {dishes.length > 0 ? (
                 dishes

@@ -84,7 +84,7 @@ export function SortMenu({
             {/* Invisible backdrop to catch clicks */}
             <div
                 className={cn(
-                    "absolute bg-layer-1 border border-border rounded-md shadow-elevation-2-alt p-4 flex flex-col gap-[17px] w-[200px]",
+                    "absolute bg-layer-1 border border-border rounded-md shadow-elevation-2-alt p-4 flex flex-col gap-[17px] w-[240px]",
                     className
                 )}
                 style={{

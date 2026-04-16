@@ -42,7 +42,7 @@ export function MealSection({
 
                 <Button
                     variant="primary"
-                    size={addButtonSize} // Spec says "size from addButtonSize prop"
+                    size="large" // Always use large button size
                     fullWidth={true}
                     label="+ Add"
                     onClick={onAdd}

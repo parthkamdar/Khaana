@@ -15,7 +15,7 @@ export function EmptyState({
     const Illustration = () => {
         if (variant === 'lunch') {
             return (
-                <div className="mx-auto flex h-[160px] w-[160px] items-center justify-center rounded-lg bg-layer-2">
+                <div className="mx-auto flex h-[160px] w-[160px] items-center justify-center rounded-lg bg-white">
                     <span className="text-[48px]">🍲</span>
                     {/* TODO: Replace with actual illustrations from Figma */}
                 </div>

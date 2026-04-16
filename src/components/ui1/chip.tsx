@@ -8,7 +8,7 @@ const chipVariants = cva(
         variants: {
             variant: {
                 default: 'bg-transparent text-subtle-dark border border-border',
-                active: 'bg-dark text-white border border-border',
+                active: 'bg-dark border border-border',
             },
         },
         defaultVariants: {
@@ -38,6 +38,7 @@ const Chip = React.forwardRef<HTMLDivElement, ChipProps>(
                     'h-8 text-action-s cursor-pointer flex items-center gap-1',
                     className
                 )}
+                style={active ? { color: '#ffffff' } : undefined}
                 onClick={onClick}
                 {...props}
             >

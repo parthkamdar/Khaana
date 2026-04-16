@@ -13,7 +13,7 @@ export function DetailHeader({ title, onBack, className }: DetailHeaderProps) {
     return (
         <div
             className={cn(
-                'flex h-14 flex-row items-center gap-2 bg-white px-4',
+                'flex h-14 flex-row items-center gap-2 bg-white px-0',
                 className
             )}
         >
