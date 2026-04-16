@@ -73,7 +73,7 @@ export function IngredientPicker({ selectedIngredients, onChange }: IngredientPi
                         </div>
                         <div className="pt-1">
                             <IconButton
-                                icon={IconDelete}
+                                icon={<IconDelete />}
                                 ariaLabel="Remove ingredient"
                                 onClick={() => removeIngredient(index)}
                                 variant="default"
@@ -88,7 +88,7 @@ export function IngredientPicker({ selectedIngredients, onChange }: IngredientPi
                 variant="outline"
                 size="small"
                 label="Add more"
-                icon={IconAdd}
+                icon={<IconAdd />}
                 onClick={addIngredient}
                 className="w-full sm:w-auto"
             />
