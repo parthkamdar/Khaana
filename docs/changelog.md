@@ -1,0 +1,172 @@
+# Changelog — Khaana
+
+> **Reverse chronological. Latest at top.** What shipped, when, and the lessons worth remembering. For decision rationale on architectural choices, see `architecture.md` → "Architectural decisions log".
+
+---
+
+## Feb 18, 2026 — UI Redesign: Batches 3 & 4 (Ingredients + Lists)
+
+Migrated the remaining feature areas to the `ui1/` design system. Concludes the first UI redesign effort.
+
+**Shipped:**
+- Ingredients page rebuilt with `IngredientTable` (sticky first column, horizontal scroll), `SearchInput`, `BottomSheet` for add/edit
+- Lists index rebuilt with `ListCard` (count badge, double chevron), swipe-to-delete preserved
+- List detail rebuilt with `ListItem` (unchecked / checked / empty states), inline editing, 24h auto-delete logic intact
+- Add/edit list and add/edit ingredient flows in `BottomSheet`
+
+**Notable:**
+- Zero shadcn/lucide imports across all migrated screens. The `src/components/ui/` folder still exists but is unused — slated for deletion in the second redesign.
+
+---
+
+## Feb 18, 2026 — UI Redesign: Batch 2 (Dishes)
+
+Rebuilt the Dishes feature on `ui1/` components.
+
+**Shipped:**
+- Full-width horizontal `DishCard` list (replaced 2-col grid)
+- Dish detail page with hero image, wrapping tag chips, ingredients table, `BottomActionBar` (Delete + Edit details)
+- Add/edit dish form with custom `TagSelect` and `IngredientPicker` (replaced shadcn Popover-based versions)
+- `ConfirmDialog` component created for destructive actions
+- `NavigationBar` hides on detail and form pages via path regex
+
+**Components updated during batch:**
+- `Chip` — added `onDelete` prop for tag removal in forms
+- `FormFooter` — added `disabled` prop for save button control
+- `icons.ts` — added `IconLandscape` for image upload placeholder
+
+**Deleted:**
+- `recipe-card.tsx`, `tag-filter.tsx` — replaced by `ui1` equivalents
+- `calculate-macros.ts` — no longer used since macros are pre-calculated in DB
+
+**Notable:**
+- Original spec for the dish detail page had significant errors compared to Figma (header position, hero image dimensions, button placement). Caught via Figma audit before implementation. Lesson: always verify spec against Figma before writing prompts.
+
+---
+
+## Feb 18, 2026 — UI Redesign: Batch 1 (Menu)
+
+First feature migration to `ui1/`. Established the migration pattern.
+
+**Shipped:**
+- `WeekNavigator` with backward-only navigation (cannot go past current week)
+- `MealSection` with `MacrosBar` (big), `DishCard` (meal-plan), `EmptyState`
+- Day chip dot indicators for days with planned meals
+- Add Dish drawer with `BottomSheet` + `SortMenu` + `Chip` row for tag filtering
+- `useToggleFavorite` mutation (heart toggles "Most loved" tag)
+- On-demand weekly plan creation (no auto-create on page visit)
+
+**Hook optimization:**
+- `useWeeklyPlan` now reads pre-calculated recipe macros (`protein_total`, `carbs_total`, etc.) — removed deep joins to `recipe_ingredients → ingredients`. Major perf win on the menu page.
+
+**Pre-batch fix:**
+- `NavigationBar` was missing the Ingredients icon. Now has all 5: Menu, Dishes, Ingredients, Lists, Profile. Profile opens logout popup with confirmation.
+
+**Deleted:**
+- `day-tabs.tsx`, `meal-macro-summary.tsx` — replaced by `ui1` components
+
+---
+
+## Feb 18, 2026 — Phase 0: Design Foundation
+
+Built the `ui1/` custom design system from scratch. Replaces shadcn for all new feature work.
+
+**Shipped:**
+- 24 components across atoms, molecules, organisms (see `ui-design.md` for inventory)
+- Quicksand font via `next/font/google` (replaced Geist)
+- CSS variables in `globals.css` as design token source of truth
+- Tailwind v4 `@theme inline` referencing CSS variables (dual approach)
+- SVGR + `@material-symbols/svg-400` for icons
+- Typography utility classes (`.text-heading-1` through `.text-label-xs`)
+
+**Hotfixes during build:**
+- SVGR + Turbopack incompatibility → dev script changed to `--webpack`
+- Button `fullWidth` not stretching → moved width logic out of CVA
+- `EmptyState` centering and text wrapping fixes
+- `WeekNavigator` date wrapping → `whitespace-nowrap`
+
+**Notable:**
+- Rejected `@material/web` (Lit Web Components) for SSR incompatibility with Next.js — the entire reason `ui1/` exists rather than using a framework.
+- No existing screens were modified in Phase 0. Migration happened in Batches 1–4.
+
+---
+
+## Feb 7–9, 2026 — Auth System Migration
+
+Migrated from magic link (OTP) to email/password authentication. Built complete signup, invite, and password reset flows.
+
+**Driver:** Supabase free tier daily OTP send limits were blocking development.
+
+**Shipped:**
+- Email/password login with show/hide toggle
+- 3-step signup wizard (personal info → household → optional invites), localStorage persistence
+- Custom token-based invite system (`/invite/[token]`, 7-day expiry)
+- Password reset flow (forgot-password → email → reset-password)
+- Logout with confirmation dialog in bottom nav
+
+**Database:**
+- New `invites` table with public-by-token RLS policy
+- `users.name` column added
+- `check_email_exists()` function (SECURITY DEFINER) for email uniqueness check
+
+**Notable bugs fixed:**
+- Email validation moved to Step 1 of signup (was on Step 3 — terrible UX)
+- Auth links inside `<form>` tags didn't navigate. Lesson: links to auth pages must be **outside** form elements.
+- Middleware was redirecting auth pages themselves to `/login`. Fixed by excluding public routes.
+- Service worker registered in dev caused middleware redirect errors. Fixed by making SW production-only.
+
+**Acceptable limitations (still true today):**
+- Invite emails are NOT sent automatically. Records are created; links must be shared manually. Resend/SendGrid integration is post-MVP.
+- Email verification disabled (auto-confirm) for closed beta.
+- No profile/settings page — change password via forgot-password flow.
+
+---
+
+## Feb 2, 2026 — Performance Optimization: Pre-calculated Macros
+
+Recipe list page was loading in 5–10 seconds with ~10MB payloads due to client-side macro calculation requiring deep joins.
+
+**Shipped:**
+- Macro columns added to `recipes` table: `protein_total`, `carbs_total`, `fats_total`, `fibre_total`, `calories`
+- `calculate_recipe_macros()` function + trigger on `recipe_ingredients` (INSERT/UPDATE/DELETE)
+- React Query staleTime tuning: recipes 5min, ingredients 24h, lists 2min
+- Next.js `<Image>` adoption with WebP/AVIF, lazy loading, responsive sizes
+
+**Result:**
+- Recipe list payload: ~10MB → ~50KB
+- Recipe list load time: 5–10s → <1s (90% improvement)
+- Total app payload: ~35MB → ~5MB
+
+**Notable:**
+- Client-side `calculate-macros.ts` utility was kept in place during the transition, then deleted in Batch 2 once nothing referenced it.
+
+---
+
+## Baseline — MVP (circa Jan–Feb 2026)
+
+Initial build. All core features shipped before the documented changes above.
+
+**Features:**
+- Magic link authentication (later migrated)
+- Ingredients (83 preseeded, custom add/edit, swipe to reveal)
+- Recipes ("Dishes" in UI) with tags, ingredients, images, Tiptap rich text
+- Weekly menu planning (Mon–Sat)
+- General-purpose lists with checkbox items, 24h auto-delete on completed
+- PWA with Serwist (offline support, installable)
+
+**Stack established:**
+- Next.js 16 App Router, TypeScript strict
+- Tailwind CSS + shadcn/ui (later replaced)
+- React Query + Zustand
+- Supabase (Postgres + Auth + Storage)
+- Vercel hosting
+
+**Schema decisions made at this point** that have caused gotchas since:
+- Column names: `fats_per_100g` (not `fat`), `fibre_per_100g` (not `fiber`), `is_preseeded` (not `is_preset`)
+- Table named `recipes` (UI calls them "Dishes")
+- `position` column has CHECK >= 1 constraint on `meal_dishes` and `items`
+- No Sunday in meal plans (cultural choice) — `day` field is 0=Mon to 5=Sat
+
+---
+
+*For active roadmap, see `project-context.md`. For technical patterns, see `architecture.md`. For data model, see `schema.md`.*
