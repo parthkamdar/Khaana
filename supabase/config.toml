@@ -1,0 +1,23 @@
+# Supabase local config. Link to the V2 project with:
+#   supabase link --project-ref alczcnvtcvuynrmmjhgy
+# then apply the schema with:
+#   supabase db push
+project_id = "khaana"
+
+[db]
+port = 54322
+major_version = 15
+
+[db.migrations]
+schema_paths = []
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
