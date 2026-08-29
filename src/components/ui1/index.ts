@@ -20,23 +20,14 @@ export { Dropdown } from './dropdown'
 export type { DropdownProps, DropdownOption } from './dropdown'
 
 // Phase 0C — Molecules
-export { MacrosBar } from './macros-bar'
-export type { MacrosBarProps } from './macros-bar'
-
 export { DishCard } from './dish-card'
-export type { DishCardProps, DishCardMacros } from './dish-card'
+export type { DishCardProps } from './dish-card'
 
 export { ListCard } from './list-card'
 export type { ListCardProps } from './list-card'
 
 export { ListItem } from './list-item'
 export type { ListItemProps } from './list-item'
-
-export { IngredientRow } from './ingredient-row'
-export type { IngredientRowProps } from './ingredient-row'
-
-export { IngredientTable } from './ingredient-table'
-export type { IngredientTableProps, IngredientTableRow } from './ingredient-table'
 
 export { BottomSheet } from './bottom-sheet'
 export type { BottomSheetProps } from './bottom-sheet'

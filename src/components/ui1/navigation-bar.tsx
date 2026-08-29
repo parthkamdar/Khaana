@@ -10,7 +10,6 @@ import { Button } from '@/components/ui1/button'
 import {
     IconCalendar,
     IconRestaurant,
-    IconEco,
     IconChecklist,
     IconPerson,
     IconLogout,
@@ -30,7 +29,6 @@ export interface NavItem {
 const NAV_ITEMS: NavItem[] = [
     { label: 'Menu', icon: IconCalendar, href: '/menu' },
     { label: 'Dishes', icon: IconRestaurant, href: '/recipes' },
-    { label: 'Ingredients', icon: IconEco, href: '/ingredients' },
     { label: 'Lists', icon: IconChecklist, href: '/lists' },
     { label: 'Profile', icon: IconPerson, isProfile: true },
 ]
