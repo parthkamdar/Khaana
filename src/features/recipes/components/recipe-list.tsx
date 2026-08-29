@@ -57,8 +57,6 @@ export function RecipeList() {
             switch (sortOption) {
                 case 'alphabetical':
                     return a.name.localeCompare(b.name)
-                case 'protein':
-                    return (b.protein_total ?? 0) - (a.protein_total ?? 0)
                 case 'recent':
                     if (!a.last_made_at && !b.last_made_at) return 0
                     if (!a.last_made_at) return 1
@@ -160,16 +158,6 @@ export function RecipeList() {
                                     ? recipe.recipe_tags.some(rt => rt.tag.id === mostLovedTag.id)
                                     : false
 
-                                // Calculate macros on the fly or use pre-calculated totals
-                                // Schema has totals, types has totals.
-                                // We can just map them.
-                                const macros = {
-                                    protein: recipe.protein_total ?? 0,
-                                    carbs: recipe.carbs_total ?? 0,
-                                    fats: recipe.fats_total ?? 0,
-                                    fibre: recipe.fibre_total ?? 0
-                                }
-
                                 return (
                                     <DishCard
                                         key={recipe.id}
@@ -178,7 +166,6 @@ export function RecipeList() {
                                         imageUrl={recipe.image_url ?? undefined}
                                         description={recipe.description ? stripHtml(recipe.description).slice(0, 50) + (stripHtml(recipe.description).length > 50 ? '...' : '') : undefined}
                                         lastMadeAt={recipe.last_made_at ? new Date(recipe.last_made_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : undefined}
-                                        macros={macros}
                                         isFavourite={isFavourite}
                                         onFavouriteToggle={() => handleToggleFavorite(recipe)}
                                         onClick={() => router.push(`/recipes/${recipe.id}`)}

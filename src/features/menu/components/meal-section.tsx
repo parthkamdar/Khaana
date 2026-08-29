@@ -15,22 +15,9 @@ interface MealSectionProps {
 export function MealSection({ title, slot, onAdd, onRemoveDish }: MealSectionProps) {
     const dishes = slot?.meal_dishes ?? []
 
-    // Calculate total macros
-    const macros = dishes.reduce(
-        (acc, dish) => ({
-            calories: acc.calories + (dish.recipe.calories ?? 0),
-            protein: acc.protein + (dish.recipe.protein_total ?? 0),
-            carbs: acc.carbs + (dish.recipe.carbs_total ?? 0),
-            fibre: acc.fibre + (dish.recipe.fibre_total ?? 0),
-            fats: acc.fats + (dish.recipe.fats_total ?? 0),
-        }),
-        { calories: 0, protein: 0, carbs: 0, fibre: 0, fats: 0 }
-    )
-
     return (
         <UI1MealSection
             title={title}
-            macros={macros}
             onAdd={onAdd}
         >
             {dishes.length > 0 ? (

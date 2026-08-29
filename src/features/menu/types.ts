@@ -17,22 +17,17 @@ export const DAYS = [
 
 export type DayValue = 0 | 1 | 2 | 3 | 4 | 5
 
-export interface RecipeWithMacros {
+export interface SlotDish {
     id: string
     name: string
     image_url: string | null
-    protein_total: number | null
-    carbs_total: number | null
-    fats_total: number | null
-    fibre_total: number | null
-    calories: number | null
 }
 
 export interface MealSlotWithDishes extends MealSlot {
     meal_dishes: {
         id: string
         position: number
-        recipe: RecipeWithMacros
+        recipe: SlotDish
     }[]
 }
 

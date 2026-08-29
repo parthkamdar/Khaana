@@ -2,20 +2,11 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { IconButton } from '@/components/ui1/icon-button'
 import { IconCancel, IconFavorite, IconFavoriteFilled } from '@/components/ui1/icons'
-import { MacrosBar } from '@/components/ui1/macros-bar'
-
-export interface DishCardMacros {
-    protein: number
-    carbs: number
-    fibre: number
-    fats: number
-}
 
 export interface DishCardProps {
     variant: 'meal-plan' | 'dish-list'
     name: string
     imageUrl?: string
-    macros: DishCardMacros
     lastMadeAt?: string
     description?: string
     isFavourite?: boolean
@@ -29,7 +20,6 @@ export function DishCard({
     variant,
     name,
     imageUrl,
-    macros,
     lastMadeAt,
     description,
     isFavourite,
@@ -63,8 +53,7 @@ export function DishCard({
                     <span className="text-body font-medium text-dark truncate">
                         {name}
                     </span>
-                    <div className="flex flex-row justify-between items-center mt-2">
-                        <MacrosBar variant="small" {...macros} />
+                    <div className="flex flex-row justify-end items-center mt-2">
                         <IconButton
                             icon={<IconCancel className="w-5 h-5" />}
                             ariaLabel="Remove dish"
@@ -101,8 +90,7 @@ export function DishCard({
                         {description}
                     </span>
                 )}
-                <div className="flex flex-row justify-between items-center mt-3">
-                    <MacrosBar variant="small" {...macros} />
+                <div className="flex flex-row justify-end items-center mt-3">
                     <IconButton
                         icon={isFavourite ? <IconFavoriteFilled className="w-5 h-5 text-favourite" /> : <IconFavorite className="w-5 h-5" />}
                         ariaLabel={isFavourite ? "Remove from favorites" : "Add to favorites"}

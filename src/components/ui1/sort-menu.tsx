@@ -1,9 +1,9 @@
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
-import { IconSortByAlpha, IconTrendingDown, IconSchedule } from '@/components/ui1/icons'
+import { IconSortByAlpha, IconSchedule } from '@/components/ui1/icons'
 
-export type SortOption = 'alphabetical' | 'protein' | 'recent'
+export type SortOption = 'alphabetical' | 'recent'
 
 export interface SortMenuProps {
     open: boolean
@@ -98,12 +98,6 @@ export function SortMenu({
                     icon={<IconSortByAlpha className="w-6 h-6 text-dark" />}
                     label="Alphabetical (A-Z)"
                     value="alphabetical"
-                    onSelect={handleSelect}
-                />
-                <MenuOption
-                    icon={<IconTrendingDown className="w-6 h-6 text-dark" />}
-                    label="Protein (High - Low)"
-                    value="protein"
                     onSelect={handleSelect}
                 />
                 <MenuOption

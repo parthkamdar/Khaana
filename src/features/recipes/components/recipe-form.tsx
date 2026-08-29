@@ -8,7 +8,6 @@ import imageCompression from 'browser-image-compression'
 import { useCreateRecipe, useUpdateRecipe, useRecipe } from '../hooks/use-recipes'
 import { createClient } from '@/lib/supabase/client'
 import { TagSelect } from './tag-select'
-import { IngredientPicker, type SelectedIngredient } from './ingredient-picker'
 
 import { DetailHeader } from '@/components/ui1/detail-header'
 import { FormFooter } from '@/components/ui1/form-footer'
@@ -36,7 +35,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
     const [imageUrl, setImageUrl] = useState<string | null>(null)
     const [imageFile, setImageFile] = useState<File | null>(null)
     const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
-    const [ingredients, setIngredients] = useState<SelectedIngredient[]>([])
     const [isSubmitting, setIsSubmitting] = useState(false)
 
     useEffect(() => {
@@ -45,13 +43,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
             setDescription(existingRecipe.description ?? '')
             setImageUrl(existingRecipe.image_url)
             setSelectedTagIds(existingRecipe.recipe_tags.map((rt) => rt.tag.id))
-            setIngredients(
-                existingRecipe.recipe_ingredients.map((ri) => ({
-                    ingredient_id: ri.ingredient.id,
-                    name: ri.ingredient.name,
-                    quantity_grams: Number(ri.quantity_grams),
-                }))
-            )
         }
     }, [existingRecipe])
 
@@ -91,10 +82,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
         setIsSubmitting(true)
 
         try {
-            const validIngredients = ingredients.filter(
-                (ing) => ing.ingredient_id && ing.quantity_grams > 0
-            )
-
             if (isEditing && recipeId) {
                 let finalImageUrl = imageUrl
                 if (imageFile) {
@@ -108,10 +95,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
                         description,
                         image_url: finalImageUrl,
                     },
-                    ingredients: validIngredients.map((ing) => ({
-                        ingredient_id: ing.ingredient_id,
-                        quantity_grams: ing.quantity_grams,
-                    })),
                     tag_ids: selectedTagIds,
                 })
 
@@ -123,10 +106,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
                         description,
                         image_url: null,
                     },
-                    ingredients: validIngredients.map((ing) => ({
-                        ingredient_id: ing.ingredient_id,
-                        quantity_grams: ing.quantity_grams,
-                    })),
                     tag_ids: selectedTagIds,
                 })
 
@@ -217,12 +196,6 @@ export function RecipeForm({ recipeId }: RecipeFormProps) {
                         onChange={setSelectedTagIds}
                     />
                 </div>
-
-                {/* Ingredients */}
-                <IngredientPicker
-                    selectedIngredients={ingredients}
-                    onChange={setIngredients}
-                />
 
                 {/* Description */}
                 <div>

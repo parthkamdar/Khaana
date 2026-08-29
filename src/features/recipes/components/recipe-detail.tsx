@@ -10,7 +10,6 @@ import { useTags } from '../hooks/use-tags'
 
 import { DetailHeader } from '@/components/ui1/detail-header'
 import { BottomActionBar } from '@/components/ui1/bottom-action-bar'
-import { MacrosBar } from '@/components/ui1/macros-bar'
 import { Chip } from '@/components/ui1/chip'
 import { ConfirmationDialog } from '@/components/ui1/confirmation-dialog'
 import { IconFavorite, IconFavoriteFilled } from '@/components/ui1/icons'
@@ -76,14 +75,6 @@ export function RecipeDetail({ id }: RecipeDetailProps) {
         )
     }
 
-    const macros = {
-        protein: recipe.protein_total ?? 0,
-        carbs: recipe.carbs_total ?? 0,
-        fats: recipe.fats_total ?? 0,
-        fibre: recipe.fibre_total ?? 0,
-        calories: recipe.calories ?? 0
-    }
-
     return (
         <div className="bg-white min-h-screen pb-[112px]">
             {/* Header */}
@@ -140,38 +131,6 @@ export function RecipeDetail({ id }: RecipeDetailProps) {
                         ))}
                     </div>
                 )}
-
-                {/* Macros */}
-                <div className="mt-8">
-                    {/* Spec says "Below tags", gap 8px? Spec says mt-2 in HTML snippet. I'll stick to mt-8 to separate sections visually or mt-4 if tags exist. */}
-                    <MacrosBar
-                        variant="small"
-                        {...macros}
-                        className="w-full"
-                    />
-                </div>
-
-                {/* Ingredients */}
-                <div className="mt-6">
-                    <h3 className="text-body-l text-dark mb-2">Ingredients</h3>
-                    <div>
-                        {recipe.recipe_ingredients.length > 0 ? (
-                            recipe.recipe_ingredients.map((ri, index) => (
-                                <div
-                                    key={ri.id || index}
-                                    className="flex justify-between py-3 border-b border-border last:border-0"
-                                >
-                                    <span className="text-body text-dark">{ri.ingredient?.name}</span>
-                                    <span className="text-body-s text-subtle-dark">
-                                        {ri.quantity_grams} gms
-                                    </span>
-                                </div>
-                            ))
-                        ) : (
-                            <p className="text-body-s text-subtle-dark py-2">No ingredients added.</p>
-                        )}
-                    </div>
-                </div>
 
                 {/* Description */}
                 {recipe.description && (

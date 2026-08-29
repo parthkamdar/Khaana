@@ -74,8 +74,6 @@ export function DishPickerDrawer({
             switch (sortOption) {
                 case 'alphabetical':
                     return a.name.localeCompare(b.name)
-                case 'protein':
-                    return (b.protein_total ?? 0) - (a.protein_total ?? 0)
                 case 'recent':
                     // last_made_at desc (nulls last)
                     if (!a.last_made_at && !b.last_made_at) return 0
@@ -202,12 +200,6 @@ export function DishPickerDrawer({
                                         imageUrl={recipe.image_url ?? undefined}
                                         description={recipe.description ? recipe.description.replace(/<[^>]*>?/gm, '').slice(0, 50) + (recipe.description.length > 50 ? '...' : '') : undefined}
                                         lastMadeAt={recipe.last_made_at ? new Date(recipe.last_made_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit' }) : undefined}
-                                        macros={{
-                                            protein: recipe.protein_total ?? 0,
-                                            carbs: recipe.carbs_total ?? 0,
-                                            fats: recipe.fats_total ?? 0,
-                                            fibre: recipe.fibre_total ?? 0
-                                        }}
                                         isFavourite={isFavourite}
                                         onFavouriteToggle={() => handleToggleFavorite(recipe)}
                                         onClick={() => handleAddDish(recipe.id)}

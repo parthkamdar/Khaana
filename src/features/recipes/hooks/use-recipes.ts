@@ -10,10 +10,6 @@ export const recipeKeys = {
 
 const RECIPE_WITH_DETAILS_QUERY = `
     *,
-    recipe_ingredients (
-        *,
-        ingredient:ingredients (*)
-    ),
     recipe_tags (
         tag:tags (*)
     )
@@ -23,11 +19,6 @@ const RECIPE_LIST_QUERY = `
     id,
     name,
     image_url,
-    protein_total,
-    carbs_total,
-    fats_total,
-    fibre_total,
-    calories,
     description,
     created_at,
     last_made_at,
@@ -79,7 +70,6 @@ export function useCreateRecipe() {
     return useMutation({
         mutationFn: async (input: {
             recipe: Omit<RecipeInsert, 'id' | 'created_at' | 'household_id'>
-            ingredients: { ingredient_id: string; quantity_grams: number }[]
             tag_ids: string[]
         }) => {
             const supabase = createClient()
@@ -104,19 +94,6 @@ export function useCreateRecipe() {
                 .single()
 
             if (recipeError) throw recipeError
-
-            if (input.ingredients.length > 0) {
-                const { error: ingredientsError } = await supabase
-                    .from('recipe_ingredients')
-                    .insert(
-                        input.ingredients.map((ing) => ({
-                            recipe_id: recipe.id,
-                            ingredient_id: ing.ingredient_id,
-                            quantity_grams: ing.quantity_grams,
-                        }))
-                    )
-                if (ingredientsError) throw ingredientsError
-            }
 
             if (input.tag_ids.length > 0) {
                 const { error: tagsError } = await supabase
@@ -145,7 +122,6 @@ export function useUpdateRecipe() {
         mutationFn: async (input: {
             id: string
             recipe: RecipeUpdate
-            ingredients?: { ingredient_id: string; quantity_grams: number }[]
             tag_ids?: string[]
         }) => {
             const supabase = createClient()
@@ -158,23 +134,6 @@ export function useUpdateRecipe() {
                 .single()
 
             if (recipeError) throw recipeError
-
-            if (input.ingredients !== undefined) {
-                await supabase.from('recipe_ingredients').delete().eq('recipe_id', input.id)
-
-                if (input.ingredients.length > 0) {
-                    const { error } = await supabase
-                        .from('recipe_ingredients')
-                        .insert(
-                            input.ingredients.map((ing) => ({
-                                recipe_id: input.id,
-                                ingredient_id: ing.ingredient_id,
-                                quantity_grams: ing.quantity_grams,
-                            }))
-                        )
-                    if (error) throw error
-                }
-            }
 
             if (input.tag_ids !== undefined) {
                 await supabase.from('recipe_tags').delete().eq('recipe_id', input.id)

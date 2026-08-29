@@ -18,12 +18,7 @@ const PLAN_SELECT_QUERY = `
             recipe:recipes (
                 id,
                 name,
-                image_url,
-                protein_total,
-                carbs_total,
-                fats_total,
-                fibre_total,
-                calories
+                image_url
             )
         )
     )

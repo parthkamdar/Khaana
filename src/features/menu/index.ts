@@ -1,5 +1,5 @@
 // Types
-export type { WeeklyPlan, MealSlot, MealDish, MealType, DayValue, RecipeWithMacros, MealSlotWithDishes, WeeklyPlanWithSlots } from './types'
+export type { WeeklyPlan, MealSlot, MealDish, MealType, DayValue, SlotDish, MealSlotWithDishes, WeeklyPlanWithSlots } from './types'
 export { DAYS } from './types'
 
 // Hooks

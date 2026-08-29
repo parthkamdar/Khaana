@@ -1,17 +1,9 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui1/button'
-import { MacrosBar } from '@/components/ui1/macros-bar'
 
 export interface MealSectionProps {
     title: 'Lunch' | 'Dinner'
-    macros: {
-        calories: number
-        protein: number
-        carbs: number
-        fibre: number
-        fats: number
-    }
     children: React.ReactNode
     onAdd: () => void
     addButtonSize?: 'large' | 'small'
@@ -20,7 +12,6 @@ export interface MealSectionProps {
 
 export function MealSection({
     title,
-    macros,
     children,
     onAdd,
     addButtonSize = 'large', // Default based on typical usage, though logic might differ by title as per spec note "Lunch = large, Dinner = small" passed via prop
@@ -33,7 +24,6 @@ export function MealSection({
                 <span className="text-heading-3 font-normal text-dark">
                     {title}
                 </span>
-                <MacrosBar variant="big" {...macros} />
             </div>
 
             {/* Card container */}
