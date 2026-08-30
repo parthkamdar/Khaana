@@ -2,18 +2,32 @@
 -- Created: 2026-08-30
 -- V2 pivot — fresh schema on a new (empty) Supabase project. All CREATE, no ALTER.
 -- RLS pattern: household-scoped access via users.household_id = auth.uid() lookup.
+-- NOTE: both tables are created before any policy, because the households policies
+-- reference the users table (CREATE POLICY validates table refs immediately).
 
 -- UP
 
--- households ---------------------------------------------------------------
+-- 1. Tables --------------------------------------------------------------------
 CREATE TABLE households (
   id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name       TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-ALTER TABLE households ENABLE ROW LEVEL SECURITY;
+CREATE TABLE users (
+  id           UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  household_id UUID REFERENCES households(id) ON DELETE SET NULL,
+  name         TEXT,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 
+CREATE INDEX idx_users_household ON users(household_id);
+
+-- 2. Enable RLS --------------------------------------------------------------
+ALTER TABLE households ENABLE ROW LEVEL SECURITY;
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+
+-- 3. Policies: households ---------------------------------------------------
 DROP POLICY IF EXISTS "households_select" ON households;
 CREATE POLICY "households_select" ON households FOR SELECT
   USING (id IN (SELECT household_id FROM users WHERE id = auth.uid()));
@@ -26,27 +40,15 @@ DROP POLICY IF EXISTS "households_update" ON households;
 CREATE POLICY "households_update" ON households FOR UPDATE
   USING (id IN (SELECT household_id FROM users WHERE id = auth.uid()));
 
--- users (extends auth.users) ----------------------------------------------
-CREATE TABLE users (
-  id           UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  household_id UUID REFERENCES households(id) ON DELETE SET NULL,
-  name         TEXT,
-  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE INDEX idx_users_household ON users(household_id);
-
-ALTER TABLE users ENABLE ROW LEVEL SECURITY;
-
+-- 4. Policies: users ------------------------------------------------------
+-- Self-access only. A policy that lets users see household co-members would have
+-- to sub-query `users` from within a `users` policy -> infinite RLS recursion.
+-- Every other table derives the household via `SELECT household_id FROM users
+-- WHERE id = auth.uid()`, which only needs this self-select policy. If co-member
+-- visibility is needed later, expose it through a SECURITY DEFINER function.
 DROP POLICY IF EXISTS "users_select_self" ON users;
 CREATE POLICY "users_select_self" ON users FOR SELECT
   USING (id = auth.uid());
-
--- also allow seeing household co-members (shared household data)
-DROP POLICY IF EXISTS "users_select_household" ON users;
-CREATE POLICY "users_select_household" ON users FOR SELECT
-  USING (household_id IS NOT NULL
-         AND household_id IN (SELECT household_id FROM users WHERE id = auth.uid()));
 
 DROP POLICY IF EXISTS "users_insert_self" ON users;
 CREATE POLICY "users_insert_self" ON users FOR INSERT
