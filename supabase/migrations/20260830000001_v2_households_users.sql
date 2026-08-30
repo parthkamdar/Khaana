@@ -58,6 +58,7 @@ DROP POLICY IF EXISTS "users_update_self" ON users;
 CREATE POLICY "users_update_self" ON users FOR UPDATE
   USING (id = auth.uid());
 
--- DOWN
-DROP TABLE IF EXISTS users;
-DROP TABLE IF EXISTS households;
+-- DOWN (manual rollback only — `supabase db push` executes every statement in
+-- this file, so the rollback is kept as a comment, not runnable SQL):
+--   DROP TABLE IF EXISTS users CASCADE;
+--   DROP TABLE IF EXISTS households CASCADE;

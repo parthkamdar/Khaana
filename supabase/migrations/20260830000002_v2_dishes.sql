@@ -34,5 +34,5 @@ DROP POLICY IF EXISTS "dishes_delete" ON dishes;
 CREATE POLICY "dishes_delete" ON dishes FOR DELETE
   USING (household_id IN (SELECT household_id FROM users WHERE id = auth.uid()));
 
--- DOWN
-DROP TABLE IF EXISTS dishes;
+-- DOWN (manual rollback only — kept as a comment, not runnable SQL):
+--   DROP TABLE IF EXISTS dishes CASCADE;

@@ -34,5 +34,5 @@ CREATE POLICY "telegram_bindings_delete" ON telegram_bindings FOR DELETE
 -- NOTE: the scheduled nudge worker reads telegram_bindings with the service role
 -- key, which bypasses RLS. No public/anon policy is defined here by design.
 
--- DOWN
-DROP TABLE IF EXISTS telegram_bindings;
+-- DOWN (manual rollback only — kept as a comment, not runnable SQL):
+--   DROP TABLE IF EXISTS telegram_bindings CASCADE;

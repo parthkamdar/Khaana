@@ -116,7 +116,7 @@ CREATE POLICY "meal_components_delete" ON meal_components FOR DELETE
     JOIN weekly_plans wp ON wp.id = ms.weekly_plan_id
     WHERE wp.household_id IN (SELECT household_id FROM users WHERE id = auth.uid())));
 
--- DOWN
-DROP TABLE IF EXISTS meal_components;
-DROP TABLE IF EXISTS meal_slots;
-DROP TABLE IF EXISTS weekly_plans;
+-- DOWN (manual rollback only — kept as a comment, not runnable SQL):
+--   DROP TABLE IF EXISTS meal_components CASCADE;
+--   DROP TABLE IF EXISTS meal_slots CASCADE;
+--   DROP TABLE IF EXISTS weekly_plans CASCADE;
