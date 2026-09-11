@@ -2,92 +2,43 @@
 @import "tw-animate-css";
 
 /* =========================================
-   KHAANA DESIGN TOKENS
-   Source of truth: design-tokens.md
+   MOON DESIGN SYSTEM TOKENS
+   Source of truth: vendored from the "Khaana V2 Design Review" Claude
+   Design project (moon-design-system-617ca31e…), itself synced from
+   github.com/moondesignsystem/ui @ v3.7.2. See docs/decisions/
+   2026-09-11-moon-design-system.md for why this replaced the ui1 tokens
+   this block used to define directly.
    ========================================= */
 
+@import "../styles/moon/tokens/primitives.css";
+@import "../styles/moon/tokens/colors.css";
+@import "../styles/moon/tokens/components.css";
+@import "../styles/moon/tokens/dark.css";
+@import "../styles/moon/tokens/typography.css";
+@import "../styles/moon/tokens/utilities.css";
+@import "../styles/moon/vendor/moon-preflight.css";
+@import "../styles/moon/vendor/moon-components.css";
+
 :root {
-  /* --- Colors --- */
-  --color-base: #FFFFFF;
-  --color-layer-1: #F8F9FA;
-  --color-layer-2: #E9ECEF;
-  --color-border: #DEE2E6;
-  --color-subtle-dark: #495057;
-  --color-dark: #212529;
-  --color-danger: #E57373;
-  --color-error: #B3261E;
-  --color-error-container: #F9DEDC;
-  --color-favourite: #309A50;
-  --color-checkbox-border: #49454F;
-
-  /* --- Gradient --- */
-  --gradient-primary: linear-gradient(136.15deg, #309A50 0%, #237D3D 33%, #1D6432 66%, #174C27 100%);
-
-  /* --- Shadows --- */
-  --shadow-elevation-2: 0px 1px 2px 0px rgba(0,0,0,0.3), 0px 2px 6px 2px rgba(0,0,0,0.15);
-  --shadow-elevation-2-alt: 0px 1px 2px 0px rgba(0,0,0,0.3), 0px 2px 6px 0px rgba(0,0,0,0.15);
-
-  /* --- Spacing --- */
-  --space-xs: 4px;
-  --space-sm: 8px;
-  --space-md: 16px;
-  --space-lg: 24px;
-  --space-xl: 36px;
-  --space-2xl: 48px;
-
-  /* --- Border Radii --- */
-  --radius-xs: 4px;
-  --radius-sm: 8px;
-  --radius-md: 16px;
-  --radius-lg: 24px;
-  --radius-full: 100px;
-
-  /* --- Font --- */
-  --font-family: var(--font-quicksand), 'Quicksand', sans-serif;
+  /* Overrides tokens/primitives.css's literal "DM Sans" so every Moon component
+     (most of which reference --font-default directly, not --font-family) picks
+     up the self-hosted next/font build instead of relying on a system-installed
+     "DM Sans" or a separate network fetch. */
+  --font-default: var(--font-dm-sans), "DM Sans", system-ui, sans-serif;
+  --font-family: var(--font-default);
 }
 
 /* =========================================
-   TAILWIND v4 THEME — references CSS vars
+   TAILWIND v4 THEME — references Moon's semantic vars
    ========================================= */
 
 @theme inline {
   --font-sans: var(--font-family);
 
-  --color-base: var(--color-base);
-  --color-layer-1: var(--color-layer-1);
-  --color-layer-2: var(--color-layer-2);
-  --color-border: var(--color-border);
-  --color-subtle-dark: var(--color-subtle-dark);
-  --color-dark: var(--color-dark);
-  --color-danger: var(--color-danger);
-  --color-error: var(--color-error);
-  --color-error-container: var(--color-error-container);
-  --color-favourite: var(--color-favourite);
-  --color-checkbox-border: var(--color-checkbox-border);
-
-  --color-background: var(--color-base);
-  --color-foreground: var(--color-dark);
-  --color-white: #ffffff;
+  --color-background: var(--color-background-primary);
+  --color-foreground: var(--color-text-primary);
+  --color-white: var(--color-gray-white);
 }
-
-.bg-gradient-primary {
-  background: var(--gradient-primary);
-}
-
-/* =========================================
-   TYPOGRAPHY UTILITIES
-   All use Quicksand via --font-family
-   ========================================= */
-
-.text-heading-1 { font-family: var(--font-family); font-weight: 400; font-size: 36px; line-height: 44px; }
-.text-heading-2 { font-family: var(--font-family); font-weight: 400; font-size: 28px; line-height: 36px; }
-.text-heading-3 { font-family: var(--font-family); font-weight: 400; font-size: 22px; line-height: 28px; }
-.text-body      { font-family: var(--font-family); font-weight: 500; font-size: 16px; line-height: 24px; }
-.text-body-s    { font-family: var(--font-family); font-weight: 500; font-size: 14px; line-height: 20px; }
-.text-action    { font-family: var(--font-family); font-weight: 600; font-size: 16px; line-height: 24px; }
-.text-action-s  { font-family: var(--font-family); font-weight: 600; font-size: 14px; line-height: 20px; }
-.text-label     { font-family: var(--font-family); font-weight: 500; font-size: 12px; line-height: normal; }
-.text-label-xs  { font-family: var(--font-family); font-weight: 600; font-size: 8px; line-height: normal; }
 
 /* =========================================
    BASE STYLES
@@ -95,11 +46,11 @@
 
 @layer base {
   * {
-    border-color: var(--color-border);
+    border-color: var(--color-border-primary);
   }
   body {
-    background-color: var(--color-base);
-    color: var(--color-dark);
+    background-color: var(--color-background-secondary);
+    color: var(--color-text-primary);
     font-family: var(--font-family);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -127,7 +78,7 @@
    ========================================= */
 
 .tiptap p.is-editor-empty:first-child::before {
-  color: var(--color-subtle-dark);
+  color: var(--color-text-secondary);
   content: attr(data-placeholder);
   float: left;
   height: 0;

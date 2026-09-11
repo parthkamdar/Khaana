@@ -1,0 +1,11 @@
+/* Moon UI v3.7.2 — typefaces
+   Upstream loads DM Sans / DM Mono / DM Serif Display from Google Fonts
+   (docs/.storybook/global.css). Same source, same family — but DM Sans loads via
+   next/font/google in src/app/layout.tsx instead (self-hosted, non-blocking,
+   no render-blocking @import). Mono/Serif Display are unused in product UI per
+   Moon's own readme, so they're not loaded here at all. */
+:root{--font-mono:"DM Mono";--font-display:"DM Serif Display"}
+*{text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+body{font-family:var(--font-default),system-ui,sans-serif;color:var(--color-text-primary);background-color:var(--color-background-primary)}
+a{color:var(--color-text-link);text-decoration:none}
+a:hover{text-decoration:underline}
