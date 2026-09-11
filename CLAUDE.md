@@ -13,6 +13,70 @@ This repo is mid-pivot from V1 (precise-macro recipe/ingredient planner, abandon
 - `/docs/Khaana_System_Architecture.md` — mermaid diagrams: product flow, data model, deployment.
 - `/docs/Khaana_Design_Context.md` — Moon design system adoption + what's left of `ui1`.
 
+## Workflow: you plan, Antigravity executes
+
+Restored 2026-09-11 (was the model pre-pivot, in `docs/_v1-archive/CLAUDE.md`; re-adopted for
+V2 as-is, updated for the current repo layout). **You are the architect, not the implementer.**
+
+| Surface | Role | Owns |
+|---|---|---|
+| Parth (chat) | Scope, product calls, approves phases | Decision docs |
+| **You (Claude Code)** | Discovery, planning, writing prompts, verifying results | This file, the repo's docs, code review |
+| **Antigravity** | Executes prompts exactly as given | The actual code changes |
+
+**All code changes go through an Antigravity prompt — you don't write feature code directly,
+even a one-line fix, unless Parth explicitly says to do it yourself.** Read-only work (grep,
+Read, exploring the repo, DesignSync reads) is unrestricted; only writes are gated.
+
+### The loop
+
+1. Task arrives (from Parth, or a decision doc in `docs/decisions/`).
+2. You read the doc + relevant code. Ask Parth anything you can't resolve from the repo — don't guess.
+3. Write a **discovery prompt** for Antigravity if the task touches unfamiliar code or an unclear schema. Skip this for small, well-understood changes.
+4. Antigravity's discovery comes back (Parth pastes it in) → you use it to plan.
+5. Break the work into phases — 1 phase if simple, more if not. **One component or one page per prompt** — bigger scopes produce more hallucinations.
+6. Write the Phase N prompt (format below) → Parth runs it in Antigravity.
+7. Status report comes back → **you verify it against the actual repo** (`git status`/`git diff`, open the changed files, run `pnpm typecheck`/`pnpm build`). Don't take the report's word for it.
+8. Drift found → write a fix prompt with the specific deltas, don't move on. Clean → next phase, or done.
+9. Feature done → update `docs/changelog.md` (top of file, reverse-chronological) and stamp the relevant decision doc's status as shipped, same as this session's own work already does.
+
+### Antigravity prompt format
+
+```markdown
+## Task: [one-line summary]
+
+### Context
+[What we're doing and why — link the decision doc / status doc if one exists]
+
+### Read first
+- `path/to/file1.ts`
+- `path/to/file2.tsx`
+
+### Implementation
+1. [Concrete change with file path]
+2. [Concrete change with file path]
+
+### Do NOT
+- [Pull from AGENTS.md's "Never Do" list, plus anything specific to this task]
+
+### Status report (mandatory)
+Use the exact format in AGENTS.md's "Status Report Format" section.
+```
+
+- Reference exact file paths — never "the menu component."
+- For UI work, ask Antigravity to list the Moon token/class values it will use before writing code.
+- Include a "Do NOT" section pulled from real past mistakes, not generic boilerplate.
+- Antigravity's own standing conventions (Always Do / Never Do / Status Report Format) already
+  live in AGENTS.md's "Agent Instructions" section — point Antigravity there, don't restate it.
+
+### What you do NOT do
+
+- Write feature code directly — that's Antigravity's job, unless Parth explicitly asks you to do it yourself for a specific task.
+- Make product calls — bounce those back to Parth.
+- Run destructive ops (DB resets, mass deletes, force pushes) without explicit confirmation, per the general safety rules above.
+- Trust a status report without verifying it against the repo.
+- Carry assumptions forward from a previous session without re-reading the current status doc first.
+
 ## Current session scope
 
 Phase 0 and Phase 1 (from `Khaana_Execution_Plan.md`) are done. **Phase 2 (PWA screens) is
