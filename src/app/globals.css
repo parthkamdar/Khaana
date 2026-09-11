@@ -29,6 +29,62 @@
 }
 
 /* =========================================
+   LEGACY ui1 TOKENS — auth screens only
+   Auth (login/signup/forgot-password/reset-password/invite) is explicitly out
+   of scope for the Moon migration (CLAUDE.md: "retained from V1 as-is") and
+   still imports Button/TextInput/IconButton/icons from ui1/. Namespaced
+   distinctly from Moon's --color-background- and --color-text- variables, so
+   both coexist with no collisions. Delete this block once auth is rebuilt on Moon
+   (at which point ui1/ itself can also go).
+   ========================================= */
+
+:root {
+  --color-base: #FFFFFF;
+  --color-layer-1: #F8F9FA;
+  --color-layer-2: #E9ECEF;
+  --color-border: #DEE2E6;
+  --color-subtle-dark: #495057;
+  --color-dark: #212529;
+  --color-danger: #E57373;
+  --color-error: #B3261E;
+  --color-error-container: #F9DEDC;
+  --color-favourite: #309A50;
+  --color-checkbox-border: #49454F;
+
+  --gradient-primary: linear-gradient(136.15deg, #309A50 0%, #237D3D 33%, #1D6432 66%, #174C27 100%);
+
+  --shadow-elevation-2: 0px 1px 2px 0px rgba(0,0,0,0.3), 0px 2px 6px 2px rgba(0,0,0,0.15);
+  --shadow-elevation-2-alt: 0px 1px 2px 0px rgba(0,0,0,0.3), 0px 2px 6px 0px rgba(0,0,0,0.15);
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 36px;
+  --space-2xl: 48px;
+
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-full: 100px;
+}
+
+.bg-gradient-primary {
+  background: var(--gradient-primary);
+}
+
+.text-heading-1 { font-family: var(--font-family); font-weight: 400; font-size: 36px; line-height: 44px; }
+.text-heading-2 { font-family: var(--font-family); font-weight: 400; font-size: 28px; line-height: 36px; }
+.text-heading-3 { font-family: var(--font-family); font-weight: 400; font-size: 22px; line-height: 28px; }
+.text-body      { font-family: var(--font-family); font-weight: 500; font-size: 16px; line-height: 24px; }
+.text-body-s    { font-family: var(--font-family); font-weight: 500; font-size: 14px; line-height: 20px; }
+.text-action    { font-family: var(--font-family); font-weight: 600; font-size: 16px; line-height: 24px; }
+.text-action-s  { font-family: var(--font-family); font-weight: 600; font-size: 14px; line-height: 20px; }
+.text-label     { font-family: var(--font-family); font-weight: 500; font-size: 12px; line-height: normal; }
+.text-label-xs  { font-family: var(--font-family); font-weight: 600; font-size: 8px; line-height: normal; }
+
+/* =========================================
    TAILWIND v4 THEME — references Moon's semantic vars
    ========================================= */
 
