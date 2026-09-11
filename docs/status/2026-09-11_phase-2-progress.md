@@ -12,9 +12,26 @@
 
 Phase 2's wireframe blocker (`docs/status/2026-09-08_phase-0-1.md`) is cleared. Menu, Dishes, and
 Profile screens are built on the Moon design system and match the "Khaana V2 Wireframes"
-project's round-2 mocks. `pnpm typecheck` and `pnpm build` are both clean (15 routes). **Not yet
-done:** manual click-through verification in a real browser against the live Supabase project,
-and auth is entirely untouched (still on the 4 remaining `ui1` files).
+project's round-2 mocks. `pnpm typecheck` and `pnpm build` are both clean (15 routes), **and**
+the full flow (signup → create a dish → add it to a meal slot → week summary → deep-link back →
+profile) was manually clicked through against the live project and works end to end. Auth is
+entirely untouched (still on the 4 remaining `ui1` files).
+
+**Two bugs found only by actually running it** (typecheck/build didn't catch either — see the
+"Lessons" section of the decision doc for the layering one):
+- `moon-preflight.css`'s `* { border: 0 solid }` reset was unlayered CSS, which unconditionally
+  beats *any* layered CSS (Tailwind's utilities included) regardless of specificity — it was
+  silently eating `ui1`'s `.border` class and colliding by name with Tailwind's own `.text-sm`
+  etc. Fixed by importing it (and `tokens/utilities.css`, `tokens/typography.css`) with explicit
+  `layer(base)` / `layer(utilities)` in `globals.css`.
+- Live signup was still blocked on the Phase 0/1 handoff's open item #0 (email confirmation
+  required → no session → household insert fails RLS). Fixed by adding `[auth.email]
+  enable_confirmations = false` to `supabase/config.toml` and running `supabase config push`
+  (done with Parth's explicit go-ahead). Note: `config push` applies the *entire* resolved auth
+  config, not a single field — it also reset a few unrelated defaults (MFA TOTP enrollment,
+  `additional_redirect_urls`, OTP length/frequency) to the CLI's stock values. Low-risk on this
+  brand-new, not-yet-deployed project, but worth knowing before running `config push` again once
+  the project has real settings worth preserving.
 
 ---
 
@@ -57,7 +74,6 @@ dishes+menu+lists+types.ts migration, nav+profile+ui1 retirement, this doc.
 
 | # | Item | Notes |
 |---|---|---|
-| 0 | **Manual browser verification not yet done.** `pnpm typecheck`/`pnpm build` are clean but nobody has clicked through the actual running app yet. | Do this before calling Phase 2 "done" — see AGENTS.md's UI-change rule. |
 | 1 | **Auth is untouched and still on `ui1`.** No wireframes exist for login/signup/forgot-password/reset-password/invite. | Needs its own wireframes + a future Moon pass before `ui1/` can be deleted entirely. |
 | 2 | **`telegram_bindings` has no group-name column** — Profile's connected state shows generic copy, not the actual Telegram group name. | Would need the nudge worker / Bot API, out of scope here. |
 | 3 | **No drag-to-reorder** in meal slots — UI renders, not wired up. | Small follow-up if wanted. |

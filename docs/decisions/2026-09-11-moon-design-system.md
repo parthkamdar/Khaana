@@ -106,3 +106,19 @@ that referenced tables that don't exist on the live DB at all — `meal_dishes` 
 - A CSS comment containing a literal `*/` substring (e.g. writing out `--color-background-*` next
   to `*/` in prose) closes the comment early and breaks the whole stylesheet — write globs as
   "the `--color-background-` variables" in comments, not with a trailing `*`.
+- **Found only by actually loading the app in a browser, not by `typecheck`/`build`:** importing
+  `moon-preflight.css` as a plain `@import` (no `layer()`) made it *unlayered* CSS, which always
+  wins over *any* layered CSS regardless of specificity — Tailwind's own utilities are layered
+  (`@import "tailwindcss"` declares `@layer theme, base, components, utilities`). Its `* { border:
+  0 solid }` reset was silently eating `ui1`'s `.border` class on every input, and
+  `tokens/utilities.css`'s `.text-sm`/`.text-lg`/etc. collide by name with Tailwind's own
+  font-size utilities. Fixed with explicit `layer(base)` / `layer(utilities)` on those two
+  imports (`moon-components.css` already self-wraps in `@layer components`, so it didn't need
+  the same fix). Lesson: a clean `pnpm build` proves the CSS is syntactically valid, not that the
+  cascade does what you think — load the actual page.
+- Separately, `cn()`'s tailwind-merge silently drops `ui1`'s custom `.text-label`/`.text-body`/
+  etc. classes whenever combined with a real Tailwind color utility sharing the `text-` prefix
+  (e.g. `cn('text-label text-subtle-dark')` keeps only `text-subtle-dark`) — tailwind-merge
+  pattern-matches by prefix, not by whether the class is a real Tailwind utility. Pre-existing in
+  `ui1/text-input.tsx`, not introduced by this work; left alone since it's in the untouched,
+  out-of-scope auth code and none of the new Moon wrappers use colliding class-name patterns.

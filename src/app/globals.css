@@ -10,13 +10,24 @@
    this block used to define directly.
    ========================================= */
 
+/* Pure custom-property declarations (--color-x, --component-y, …) — safe unlayered,
+   nothing in Tailwind's generated CSS targets these names. */
 @import "../styles/moon/tokens/primitives.css";
 @import "../styles/moon/tokens/colors.css";
 @import "../styles/moon/tokens/components.css";
 @import "../styles/moon/tokens/dark.css";
-@import "../styles/moon/tokens/typography.css";
-@import "../styles/moon/tokens/utilities.css";
-@import "../styles/moon/vendor/moon-preflight.css";
+
+/* These apply actual visual rules to real selectors, so they must be explicitly
+   layered — Tailwind's own utilities are layered (`@import "tailwindcss"` above
+   declares `@layer theme, base, components, utilities`), and *unlayered* CSS
+   always wins over *any* layered CSS regardless of specificity. Left unlayered,
+   moon-preflight's `* { border: 0 solid }` silently ate ui1's `.border` utility
+   (0,1,0,0 specificity, layered) everywhere, and tokens/utilities.css's
+   `.text-sm`/`.text-lg`/etc. collide by name with Tailwind's own font-size
+   utilities. Layering both puts them on equal footing instead of always-wins. */
+@import "../styles/moon/vendor/moon-preflight.css" layer(base);
+@import "../styles/moon/tokens/typography.css" layer(base);
+@import "../styles/moon/tokens/utilities.css" layer(utilities);
 @import "../styles/moon/vendor/moon-components.css";
 
 :root {
@@ -94,6 +105,21 @@
   --color-background: var(--color-background-primary);
   --color-foreground: var(--color-text-primary);
   --color-white: var(--color-gray-white);
+
+  /* Legacy ui1 mappings — Tailwind utilities (text-dark, border-border, …) generate
+     from @theme, not from bare :root vars, so these are needed for the restored
+     ui1 tokens above to actually produce usable classes for the auth screens. */
+  --color-base: var(--color-base);
+  --color-layer-1: var(--color-layer-1);
+  --color-layer-2: var(--color-layer-2);
+  --color-border: var(--color-border);
+  --color-subtle-dark: var(--color-subtle-dark);
+  --color-dark: var(--color-dark);
+  --color-danger: var(--color-danger);
+  --color-error: var(--color-error);
+  --color-error-container: var(--color-error-container);
+  --color-favourite: var(--color-favourite);
+  --color-checkbox-border: var(--color-checkbox-border);
 }
 
 /* =========================================

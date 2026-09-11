@@ -21,3 +21,11 @@ max_rows = 1000
 [auth]
 enabled = true
 site_url = "http://localhost:3000"
+
+[auth.email]
+enable_signup = true
+# Off per docs/status/2026-09-08_phase-0-1.md open item #0 and
+# docs/decisions/2026-08-30-v2-schema-and-rls.md gotcha #5 — V1 ran this way too;
+# with confirmation required, signUp() returns no session and the household
+# insert fails RLS before the user ever gets a session to satisfy it.
+enable_confirmations = false
