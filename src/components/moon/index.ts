@@ -9,3 +9,6 @@ export type { TagProps } from './actions/tag'
 
 export { Input } from './forms/input'
 export type { InputProps, FieldSize, FieldVariant } from './forms/input'
+
+export { BottomSheet } from './feedback/bottom-sheet'
+export type { BottomSheetProps } from './feedback/bottom-sheet'

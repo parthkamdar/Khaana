@@ -10,71 +10,93 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.1"
+    PostgrestVersion: "14.5"
+  }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
   }
   public: {
     Tables: {
-      households: {
+      dishes: {
         Row: {
-          created_at: string | null
+          created_at: string
+          description: string | null
+          household_id: string
           id: string
+          image_url: string | null
           name: string
+          type: string | null
         }
         Insert: {
-          created_at?: string | null
+          created_at?: string
+          description?: string | null
+          household_id: string
           id?: string
+          image_url?: string | null
           name: string
+          type?: string | null
         }
         Update: {
-          created_at?: string | null
+          created_at?: string
+          description?: string | null
+          household_id?: string
           id?: string
+          image_url?: string | null
           name?: string
-        }
-        Relationships: []
-      }
-      ingredients: {
-        Row: {
-          carbs_per_100g: number | null
-          created_at: string | null
-          fats_per_100g: number | null
-          fibre_per_100g: number | null
-          household_id: string | null
-          id: string
-          is_preseeded: boolean | null
-          name: string
-          protein_per_100g: number | null
-        }
-        Insert: {
-          carbs_per_100g?: number | null
-          created_at?: string | null
-          fats_per_100g?: number | null
-          fibre_per_100g?: number | null
-          household_id?: string | null
-          id?: string
-          is_preseeded?: boolean | null
-          name: string
-          protein_per_100g?: number | null
-        }
-        Update: {
-          carbs_per_100g?: number | null
-          created_at?: string | null
-          fats_per_100g?: number | null
-          fibre_per_100g?: number | null
-          household_id?: string | null
-          id?: string
-          is_preseeded?: boolean | null
-          name?: string
-          protein_per_100g?: number | null
+          type?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "ingredients_household_id_fkey"
+            foreignKeyName: "dishes_household_id_fkey"
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
             referencedColumns: ["id"]
           },
         ]
+      }
+      households: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+        }
+        Relationships: []
       }
       invites: {
         Row: {
@@ -124,105 +146,41 @@ export type Database = {
           },
         ]
       }
-      items: {
+      meal_components: {
         Row: {
-          checked_at: string | null
-          id: string
-          is_checked: boolean | null
-          list_id: string
-          position: number
-          text: string
-        }
-        Insert: {
-          checked_at?: string | null
-          id?: string
-          is_checked?: boolean | null
-          list_id: string
-          position?: number
-          text: string
-        }
-        Update: {
-          checked_at?: string | null
-          id?: string
-          is_checked?: boolean | null
-          list_id?: string
-          position?: number
-          text?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "items_list_id_fkey"
-            columns: ["list_id"]
-            isOneToOne: false
-            referencedRelation: "lists"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      lists: {
-        Row: {
-          created_at: string | null
-          description: string | null
-          household_id: string
-          id: string
-          title: string
-        }
-        Insert: {
-          created_at?: string | null
-          description?: string | null
-          household_id: string
-          id?: string
-          title: string
-        }
-        Update: {
-          created_at?: string | null
-          description?: string | null
-          household_id?: string
-          id?: string
-          title?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "lists_household_id_fkey"
-            columns: ["household_id"]
-            isOneToOne: false
-            referencedRelation: "households"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      meal_dishes: {
-        Row: {
+          dish_id: string
           id: string
           meal_slot_id: string
           position: number
-          recipe_id: string
+          quantity_text: string | null
         }
         Insert: {
+          dish_id: string
           id?: string
           meal_slot_id: string
-          position: number
-          recipe_id: string
+          position?: number
+          quantity_text?: string | null
         }
         Update: {
+          dish_id?: string
           id?: string
           meal_slot_id?: string
           position?: number
-          recipe_id?: string
+          quantity_text?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "meal_dishes_meal_slot_id_fkey"
-            columns: ["meal_slot_id"]
+            foreignKeyName: "meal_components_dish_id_fkey"
+            columns: ["dish_id"]
             isOneToOne: false
-            referencedRelation: "meal_slots"
+            referencedRelation: "dishes"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "meal_dishes_recipe_id_fkey"
-            columns: ["recipe_id"]
+            foreignKeyName: "meal_components_meal_slot_id_fkey"
+            columns: ["meal_slot_id"]
             isOneToOne: false
-            referencedRelation: "recipes"
+            referencedRelation: "meal_slots"
             referencedColumns: ["id"]
           },
         ]
@@ -256,173 +214,50 @@ export type Database = {
           },
         ]
       }
-      recipe_ingredients: {
+      telegram_bindings: {
         Row: {
-          id: string
-          ingredient_id: string
-          quantity_grams: number
-          recipe_id: string
-        }
-        Insert: {
-          id?: string
-          ingredient_id: string
-          quantity_grams: number
-          recipe_id: string
-        }
-        Update: {
-          id?: string
-          ingredient_id?: string
-          quantity_grams?: number
-          recipe_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "recipe_ingredients_ingredient_id_fkey"
-            columns: ["ingredient_id"]
-            isOneToOne: false
-            referencedRelation: "ingredients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "recipe_ingredients_recipe_id_fkey"
-            columns: ["recipe_id"]
-            isOneToOne: false
-            referencedRelation: "recipes"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      recipe_tags: {
-        Row: {
-          created_at: string | null
-          id: string
-          recipe_id: string
-          tag_id: string
-        }
-        Insert: {
-          created_at?: string | null
-          id?: string
-          recipe_id: string
-          tag_id: string
-        }
-        Update: {
-          created_at?: string | null
-          id?: string
-          recipe_id?: string
-          tag_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "recipe_tags_recipe_id_fkey"
-            columns: ["recipe_id"]
-            isOneToOne: false
-            referencedRelation: "recipes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "recipe_tags_tag_id_fkey"
-            columns: ["tag_id"]
-            isOneToOne: false
-            referencedRelation: "tags"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      recipes: {
-        Row: {
-          calories: number | null
-          carbs_total: number | null
-          created_at: string | null
-          description: string | null
-          fats_total: number | null
-          fibre_total: number | null
+          chat_id: string
+          created_at: string
           household_id: string
           id: string
-          image_url: string | null
-          last_made_at: string | null
-          name: string
-          protein_total: number | null
-          times_made: number | null
         }
         Insert: {
-          calories?: number | null
-          carbs_total?: number | null
-          created_at?: string | null
-          description?: string | null
-          fats_total?: number | null
-          fibre_total?: number | null
+          chat_id: string
+          created_at?: string
           household_id: string
           id?: string
-          image_url?: string | null
-          last_made_at?: string | null
-          name: string
-          protein_total?: number | null
-          times_made?: number | null
         }
         Update: {
-          calories?: number | null
-          carbs_total?: number | null
-          created_at?: string | null
-          description?: string | null
-          fats_total?: number | null
-          fibre_total?: number | null
+          chat_id?: string
+          created_at?: string
           household_id?: string
           id?: string
-          image_url?: string | null
-          last_made_at?: string | null
-          name?: string
-          protein_total?: number | null
-          times_made?: number | null
         }
         Relationships: [
           {
-            foreignKeyName: "recipes_household_id_fkey"
+            foreignKeyName: "telegram_bindings_household_id_fkey"
             columns: ["household_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "households"
             referencedColumns: ["id"]
           },
         ]
       }
-      tags: {
-        Row: {
-          created_at: string | null
-          emoji: string | null
-          id: string
-          name: string
-          sort_order: number | null
-        }
-        Insert: {
-          created_at?: string | null
-          emoji?: string | null
-          id?: string
-          name: string
-          sort_order?: number | null
-        }
-        Update: {
-          created_at?: string | null
-          emoji?: string | null
-          id?: string
-          name?: string
-          sort_order?: number | null
-        }
-        Relationships: []
-      }
       users: {
         Row: {
-          created_at: string | null
+          created_at: string
           household_id: string | null
           id: string
           name: string | null
         }
         Insert: {
-          created_at?: string | null
+          created_at?: string
           household_id?: string | null
           id: string
           name?: string | null
         }
         Update: {
-          created_at?: string | null
+          created_at?: string
           household_id?: string | null
           id?: string
           name?: string | null
@@ -439,19 +274,19 @@ export type Database = {
       }
       weekly_plans: {
         Row: {
-          created_at: string | null
+          created_at: string
           household_id: string
           id: string
           week_start: string
         }
         Insert: {
-          created_at?: string | null
+          created_at?: string
           household_id: string
           id?: string
-          week_start?: string
+          week_start: string
         }
         Update: {
-          created_at?: string | null
+          created_at?: string
           household_id?: string
           id?: string
           week_start?: string
@@ -471,12 +306,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      calculate_recipe_macros: {
-        Args: { recipe_id_param: string }
-        Returns: undefined
-      }
       check_email_exists: { Args: { user_email: string }; Returns: boolean }
-      get_current_week_monday: { Args: never; Returns: string }
     }
     Enums: {
       [_ in never]: never
@@ -495,12 +325,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -524,11 +354,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -549,11 +379,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -574,11 +404,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -591,11 +421,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -605,6 +435,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {},
   },
