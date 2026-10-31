@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { addDays } from 'date-fns'
 
 import { Button } from '@/components/moon/actions/button'
@@ -37,12 +37,21 @@ export function MenuView({
     showUpdateBanner,
     onDismissBanner,
 }: MenuViewProps) {
-    const [editingMealType, setEditingMealType] = useState<MealType | null>(null)
+    const [editingSelection, setEditingSelection] = useState<{ day: number; week: string; mealType: MealType } | null>(null)
     const removeMutation = useRemoveDishFromSlot()
 
-    useEffect(() => {
-        setEditingMealType(null)
-    }, [selectedDay, weekStart])
+    const editingMealType =
+        editingSelection && editingSelection.day === selectedDay && editingSelection.week === weekStart
+            ? editingSelection.mealType
+            : null
+
+    const toggleEdit = (mealType: MealType) => {
+        setEditingSelection((prev) =>
+            prev && prev.day === selectedDay && prev.week === weekStart && prev.mealType === mealType
+                ? null
+                : { day: selectedDay, week: weekStart, mealType }
+        )
+    }
 
     const getSlot = (mealType: MealType) =>
         plan?.meal_slots?.find((slot) => slot.day === selectedDay && slot.meal_type === mealType)
@@ -128,7 +137,7 @@ export function MenuView({
                     weekStart={weekStart}
                     isEditing={editingMealType === 'lunch'}
                     dimmed={editingMealType === 'dinner'}
-                    onEditToggle={() => setEditingMealType((prev) => (prev === 'lunch' ? null : 'lunch'))}
+                    onEditToggle={() => toggleEdit('lunch')}
                     onAdd={() => onOpenDishPicker(selectedDay, 'lunch')}
                     onRemove={handleRemove}
                 />
@@ -139,7 +148,7 @@ export function MenuView({
                     weekStart={weekStart}
                     isEditing={editingMealType === 'dinner'}
                     dimmed={editingMealType === 'lunch'}
-                    onEditToggle={() => setEditingMealType((prev) => (prev === 'dinner' ? null : 'dinner'))}
+                    onEditToggle={() => toggleEdit('dinner')}
                     onAdd={() => onOpenDishPicker(selectedDay, 'dinner')}
                     onRemove={handleRemove}
                 />
