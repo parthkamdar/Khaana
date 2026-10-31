@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { BottomSheet, TextInput, FormFooter, Button } from '@/components/ui1'
+import { useState } from 'react'
+import { BottomSheet, TextInput, FormFooter } from '@/components/ui1'
 import { useCreateList, useUpdateList } from '../hooks/use-lists'
 import { type List } from '../types'
 
@@ -14,21 +14,20 @@ interface ListSheetProps {
 export function ListSheet({ open, onOpenChange, list }: ListSheetProps) {
     const [title, setTitle] = useState('')
     const [description, setDescription] = useState('')
+    const [prevOpen, setPrevOpen] = useState(false)
+    const [prevList, setPrevList] = useState<List | null | undefined>(undefined)
+
+    if (open !== prevOpen || list !== prevList) {
+        setPrevOpen(open)
+        setPrevList(list)
+        if (open) {
+            setTitle(list ? list.title : '')
+            setDescription(list ? (list.description ?? '') : '')
+        }
+    }
 
     const createMutation = useCreateList()
     const updateMutation = useUpdateList()
-
-    useEffect(() => {
-        if (open) {
-            if (list) {
-                setTitle(list.title)
-                setDescription(list.description ?? '')
-            } else {
-                setTitle('')
-                setDescription('')
-            }
-        }
-    }, [list, open])
 
     const handleSave = async () => {
         if (!title.trim()) return

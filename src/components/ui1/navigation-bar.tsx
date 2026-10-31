@@ -43,7 +43,7 @@ interface LogoutMenuProps {
 }
 
 function LogoutMenu({ open, anchorRef, onClose, onLogoutSelect }: LogoutMenuProps) {
-    const [position, setPosition] = React.useState<{ top: number; right: number } | null>(null)
+    const [position, setPosition] = React.useState<{ bottom: number; right: number } | null>(null)
     const [mounted, setMounted] = React.useState(false)
 
     React.useEffect(() => {
@@ -53,16 +53,10 @@ function LogoutMenu({ open, anchorRef, onClose, onLogoutSelect }: LogoutMenuProp
     React.useEffect(() => {
         if (open && anchorRef.current) {
             const rect = anchorRef.current.getBoundingClientRect()
-            // Anchor above the icon, right aligned
-            // Bottom of menu should be rect.top - gap
-            // We'll just position it based on bottom-right logic
-            // Actually spec says "Show a small popup/dropdown ABOVE the icon"
-            // Let's position it specifically with fixed coords
-
             const bottom = window.innerHeight - rect.top + 8 // 8px gap
             const right = window.innerWidth - rect.right
 
-            setPosition({ top: 0, right }) // We'll use bottom styling
+            setPosition({ bottom, right })
         }
     }, [open, anchorRef])
 
@@ -80,7 +74,7 @@ function LogoutMenu({ open, anchorRef, onClose, onLogoutSelect }: LogoutMenuProp
             <div
                 className="absolute bg-white border border-border rounded-2xl shadow-elevation-2-alt p-4 flex flex-col gap-2 w-[140px]"
                 style={{
-                    bottom: position ? `${window.innerHeight - (anchorRef.current?.getBoundingClientRect().top ?? 0) + 8}px` : '5rem',
+                    bottom: position ? `${position.bottom}px` : '5rem',
                     right: position ? `${position.right}px` : '1rem',
                 }}
                 onClick={(e) => e.stopPropagation()}

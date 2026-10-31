@@ -57,8 +57,9 @@ export default function ResetPasswordPage() {
             if (updateError) throw updateError
 
             router.push('/login?message=Password updated successfully')
-        } catch (err: any) {
-            setError(err.message || 'An unexpected error occurred')
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : 'An unexpected error occurred'
+            setError(message)
         } finally {
             setLoading(false)
         }

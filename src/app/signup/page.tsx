@@ -81,7 +81,6 @@ export default function SignupPage() {
         try {
             // CHECK IF EMAIL EXISTS - MOVED TO STEP 1
             const supabase = createClient()
-            // @ts-ignore - RPC types might not be fully updated
             const { data: emailExists, error: rpcError } = await supabase.rpc(
                 'check_email_exists',
                 { user_email: email }
@@ -214,9 +213,10 @@ export default function SignupPage() {
             // Redirect to home
             router.push('/')
             router.refresh()
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('Signup error:', err)
-            setError(err.message || 'An unexpected error occurred')
+            const message = err instanceof Error ? err.message : 'An unexpected error occurred'
+            setError(message)
         } finally {
             setLoading(false)
         }
@@ -357,7 +357,7 @@ export default function SignupPage() {
                         <div className="space-y-2">
                             <p className="text-body font-medium">Invite Household Members (Optional)</p>
                             <p className="text-xs text-subtle-dark">
-                                They'll receive an email to join your household
+                                They&apos;ll receive an email to join your household
                             </p>
                         </div>
 

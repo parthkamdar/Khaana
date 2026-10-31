@@ -49,3 +49,6 @@ public/workbox-*.js.map
 # supabase
 supabase/.temp/
 supabase/.branches/
+
+# agents / teamwork coordination scratch
+.agents/

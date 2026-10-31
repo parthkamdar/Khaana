@@ -68,17 +68,18 @@ export default function InviteAcceptPage() {
                 }
 
                 // Transform data
+                const householdObj = data.households as unknown as { name?: string } | null
                 const inviteData: InviteData = {
                     id: data.id,
                     email: data.email,
                     household_id: data.household_id,
-                    household_name: (data.households as any).name,
+                    household_name: householdObj?.name ?? '',
                     expires_at: data.expires_at,
                     used_at: data.used_at,
                 }
 
                 setInvite(inviteData)
-            } catch (err: any) {
+            } catch {
                 setError('Failed to load invite')
             } finally {
                 setLoading(false)
@@ -165,8 +166,9 @@ export default function InviteAcceptPage() {
             // Success! User is auto-logged in, redirect to home
             router.push('/')
             router.refresh()
-        } catch (err: any) {
-            setError(err.message || 'Failed to accept invite. Please try again.')
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : 'Failed to accept invite. Please try again.'
+            setError(message)
         } finally {
             setSubmitting(false)
         }

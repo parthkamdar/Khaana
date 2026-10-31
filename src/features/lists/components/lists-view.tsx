@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { PageHeader, ConfirmationDialog, ListCard as UI1ListCard, IconButton } from '@/components/ui1'
@@ -34,19 +34,27 @@ function SwipeableListCard({
 }: SwipeableListCardProps) {
     const startX = useRef(0)
     const currentX = useRef(0)
-    const isDragging = useRef(false)
+    const isDraggingRef = useRef(false)
     const isClick = useRef(true)
+    const [isDragging, setIsDragging] = useState(false)
     const [translateX, setTranslateX] = useState(0)
+    const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
+
+    if (isOpen !== prevIsOpen) {
+        setPrevIsOpen(isOpen)
+        setTranslateX(isOpen ? -100 : 0)
+    }
 
     function handleStart(clientX: number): void {
         startX.current = clientX
         currentX.current = clientX
-        isDragging.current = true
+        isDraggingRef.current = true
+        setIsDragging(true)
         isClick.current = true
     }
 
     function handleMove(clientX: number): void {
-        if (!isDragging.current) return
+        if (!isDraggingRef.current) return
         currentX.current = clientX
         const delta = currentX.current - startX.current
 
@@ -62,7 +70,8 @@ function SwipeableListCard({
     }
 
     function handleEnd(): void {
-        isDragging.current = false
+        isDraggingRef.current = false
+        setIsDragging(false)
         const delta = currentX.current - startX.current
 
         if (delta < -50) {
@@ -72,12 +81,6 @@ function SwipeableListCard({
             setTranslateX(0)
             if (isOpen) onClose()
         }
-    }
-
-    if (isOpen && translateX === 0) {
-        setTranslateX(-100)
-    } else if (!isOpen && translateX !== 0 && !isDragging.current) {
-        setTranslateX(0)
     }
 
     return (
@@ -106,16 +109,16 @@ function SwipeableListCard({
             <div
                 className={cn(
                     "relative z-10 transition-transform touch-pan-y",
-                    !isDragging.current && "duration-200 ease-out"
+                    !isDragging && "duration-200 ease-out"
                 )}
                 style={{ transform: `translateX(${translateX}px)` }}
                 onTouchStart={(e) => handleStart(e.touches[0].clientX)}
                 onTouchMove={(e) => handleMove(e.touches[0].clientX)}
                 onTouchEnd={handleEnd}
                 onMouseDown={(e) => handleStart(e.clientX)}
-                onMouseMove={(e) => isDragging.current && handleMove(e.clientX)}
+                onMouseMove={(e) => isDraggingRef.current && handleMove(e.clientX)}
                 onMouseUp={handleEnd}
-                onMouseLeave={() => isDragging.current && handleEnd()}
+                onMouseLeave={() => isDraggingRef.current && handleEnd()}
                 onClick={() => {
                     if (isClick.current) onTap()
                 }}

@@ -122,7 +122,7 @@ export default function LoginForm() {
                         </Link>
                     </p>
                     <p>
-                        Don't have an account?{' '}
+                        Don&apos;t have an account?{' '}
                         <Link href="/signup" className="text-action hover:underline">
                             Sign up
                         </Link>

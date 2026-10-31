@@ -21,7 +21,6 @@ export default function ForgotPasswordPage() {
             const supabase = createClient()
 
             // Step 1: Check if email exists in our system
-            // @ts-ignore - RPC types might not be fully updated in IDE yet
             const emailExists = await supabase.rpc('check_email_exists', {
                 user_email: email,
             })
@@ -42,8 +41,9 @@ export default function ForgotPasswordPage() {
             }
 
             setSuccess(true)
-        } catch (err: any) {
-            setError(err.message || 'Failed to send reset email. Please try again.')
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : 'Failed to send reset email. Please try again.'
+            setError(message)
         } finally {
             setLoading(false)
         }
@@ -60,13 +60,13 @@ export default function ForgotPasswordPage() {
                         </div>
                         <h1 className="mt-4 text-3xl font-bold">Check Your Email</h1>
                         <p className="mt-2 text-sm text-subtle-dark">
-                            We've sent a password reset link to:
+                            We&apos;ve sent a password reset link to:
                         </p>
                         <p className="mt-1 font-medium text-body">{email}</p>
                     </div>
 
                     <div className="rounded-lg bg-zinc-50 p-4 text-sm">
-                        <p className="font-medium text-dark">What's next?</p>
+                        <p className="font-medium text-dark">What&apos;s next?</p>
                         <ol className="mt-2 list-inside list-decimal space-y-1 text-subtle-dark">
                             <li>Check your email inbox</li>
                             <li>Click the reset password link</li>
@@ -133,7 +133,7 @@ export default function ForgotPasswordPage() {
 
                 <div className="text-center text-sm space-y-2">
                     <div>
-                        <span className="text-subtle-dark">Don't have an account? </span>
+                        <span className="text-subtle-dark">Don&apos;t have an account? </span>
                         <Link href="/signup" className="text-action hover:underline">
                             Sign up
                         </Link>

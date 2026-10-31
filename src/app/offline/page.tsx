@@ -18,7 +18,7 @@ export default function OfflinePage() {
           />
         </svg>
       </div>
-      <h1 className="text-xl font-semibold text-zinc-900 mb-2">You're offline</h1>
+      <h1 className="text-xl font-semibold text-zinc-900 mb-2">You&apos;re offline</h1>
       <p className="text-zinc-500 mb-6">
         Check your internet connection and try again.
       </p>

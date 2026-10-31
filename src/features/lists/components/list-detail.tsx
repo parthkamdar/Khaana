@@ -24,19 +24,20 @@ export function ListDetail({ id }: ListDetailProps) {
         deleteOldItems.mutate()
     }, [])
 
+    const listItems = list?.items
     const { uncheckedItems, checkedItems } = useMemo(() => {
-        if (!list?.items) return { uncheckedItems: [], checkedItems: [] }
+        if (!listItems) return { uncheckedItems: [], checkedItems: [] }
 
         // Sort by position (assuming position exists based on previous file content)
         // If items don't have position in the type definition yet, we might need to check that.
         // But assuming generic Item type has it from supabase types.
-        const sortedItems = [...list.items].sort((a, b) => (a.position || 0) - (b.position || 0))
+        const sortedItems = [...listItems].sort((a, b) => (a.position || 0) - (b.position || 0))
 
         const unchecked = sortedItems.filter((item) => !item.is_checked)
         const checked = sortedItems.filter((item) => item.is_checked)
 
         return { uncheckedItems: unchecked, checkedItems: checked }
-    }, [list?.items])
+    }, [listItems])
 
     function handleToggle(itemId: string, isChecked: boolean): void {
         toggleMutation.mutate({ id: itemId, listId: id, isChecked })
