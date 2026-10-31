@@ -2,7 +2,7 @@ import { Database } from '@/lib/supabase/types'
 
 export type WeeklyPlan = Database['public']['Tables']['weekly_plans']['Row']
 export type MealSlot = Database['public']['Tables']['meal_slots']['Row']
-export type MealDish = Database['public']['Tables']['meal_dishes']['Row']
+export type MealComponent = Database['public']['Tables']['meal_components']['Row']
 
 export type MealType = 'lunch' | 'dinner'
 
@@ -23,14 +23,15 @@ export interface SlotDish {
     image_url: string | null
 }
 
-export interface MealSlotWithDishes extends MealSlot {
-    meal_dishes: {
+export interface MealSlotWithComponents extends MealSlot {
+    meal_components: {
         id: string
         position: number
-        recipe: SlotDish
+        quantity_text: string | null
+        dish: SlotDish
     }[]
 }
 
 export interface WeeklyPlanWithSlots extends WeeklyPlan {
-    meal_slots: MealSlotWithDishes[]
+    meal_slots: MealSlotWithComponents[]
 }

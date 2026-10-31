@@ -1,73 +1,147 @@
 'use client'
 
-import { WeekNavigator, type DayInfo } from '@/components/ui1/week-navigator'
+import { useState, useEffect } from 'react'
+import { addDays } from 'date-fns'
+
+import { Button } from '@/components/moon/actions/button'
 import { MealSection } from './meal-section'
-import { type WeeklyPlanWithSlots, type DayValue, type MealType } from '../types'
+import { DAYS, type WeeklyPlanWithSlots, type DayValue, type MealType } from '../types'
 import { useRemoveDishFromSlot } from '../hooks/use-menu'
 
 interface MenuViewProps {
+    weekStart: string
     dateRangeLabel: string
-    days: DayInfo[]
-    selectedDayIndex: number
+    isThisWeek: boolean
+    selectedDay: DayValue
+    onSelectDay: (day: DayValue) => void
     onPrevWeek: () => void
     onNextWeek: () => void
-    onSelectDay: (dayIndex: number) => void
+    onOpenSummary: () => void
     plan: WeeklyPlanWithSlots | null
     onOpenDishPicker: (day: DayValue, mealType: MealType) => void
-    disableNextWeek?: boolean
+    showUpdateBanner: boolean
+    onDismissBanner: () => void
 }
 
 export function MenuView({
+    weekStart,
     dateRangeLabel,
-    days,
-    selectedDayIndex,
+    isThisWeek,
+    selectedDay,
+    onSelectDay,
     onPrevWeek,
     onNextWeek,
-    onSelectDay,
+    onOpenSummary,
     plan,
     onOpenDishPicker,
-    disableNextWeek,
+    showUpdateBanner,
+    onDismissBanner,
 }: MenuViewProps) {
+    const [editingMealType, setEditingMealType] = useState<MealType | null>(null)
     const removeMutation = useRemoveDishFromSlot()
-    const selectedDay = selectedDayIndex as DayValue
 
-    const getSlot = (mealType: MealType) => {
-        return plan?.meal_slots?.find(
-            (slot) => slot.day === selectedDay && slot.meal_type === mealType
-        )
-    }
+    useEffect(() => {
+        setEditingMealType(null)
+    }, [selectedDay, weekStart])
 
-    const handleRemoveDish = async (mealDishId: string) => {
-        await removeMutation.mutateAsync(mealDishId)
+    const getSlot = (mealType: MealType) =>
+        plan?.meal_slots?.find((slot) => slot.day === selectedDay && slot.meal_type === mealType)
+
+    const handleRemove = async (mealComponentId: string) => {
+        await removeMutation.mutateAsync({ mealComponentId, weekStart })
     }
 
     return (
-        <div className="bg-white px-6 pt-6 pb-[120px]">
-            <WeekNavigator
-                dateRangeLabel={dateRangeLabel}
-                days={days}
-                selectedDayIndex={selectedDayIndex}
-                onPrevWeek={onPrevWeek}
-                onNextWeek={onNextWeek}
-                disableNext={disableNextWeek}
-                onSelectDay={onSelectDay}
-            />
-
-            <div className="mt-9">
-                <MealSection
-                    title="Lunch"
-                    slot={getSlot('lunch')}
-                    onAdd={() => onOpenDishPicker(selectedDay, 'lunch')}
-                    onRemoveDish={handleRemoveDish}
-                />
+        <div className="flex flex-col min-h-screen">
+            <div className="flex flex-col gap-2 px-5 pt-4.5">
+                <div className="flex items-center gap-2.5">
+                    <button
+                        onClick={onPrevWeek}
+                        className="flex items-center justify-center shrink-0"
+                        style={{ width: 28, height: 28, borderRadius: 9999, boxShadow: 'inset 0 0 0 1px var(--color-border-primary)', color: 'var(--color-text-secondary)' }}
+                    >
+                        ‹
+                    </button>
+                    <span className="flex-1 text-center" style={{ font: '500 13px/28px var(--font-default)', color: 'var(--color-text-primary)' }}>
+                        {dateRangeLabel}
+                    </span>
+                    <button
+                        onClick={onNextWeek}
+                        className="flex items-center justify-center shrink-0"
+                        style={{ width: 28, height: 28, borderRadius: 9999, boxShadow: 'inset 0 0 0 1px var(--color-border-primary)', color: 'var(--color-text-secondary)' }}
+                    >
+                        ›
+                    </button>
+                </div>
+                <div className="flex items-center justify-between">
+                    <span style={{ font: '600 22px/28px var(--font-default)', letterSpacing: '-0.01em', color: 'var(--color-text-primary)' }}>
+                        {isThisWeek ? 'This week' : 'Next week'}
+                    </span>
+                    <Button size="xs" variant="ghost" onClick={onOpenSummary}>
+                        Summary
+                    </Button>
+                </div>
             </div>
 
-            <div className="mt-12">
+            {showUpdateBanner && (
+                <div className="px-5 pt-4">
+                    <div
+                        className="flex items-center gap-3 p-3.5 rounded-lg"
+                        style={{ background: 'var(--color-background-brand-subtle)' }}
+                    >
+                        <span className="flex-1" style={{ font: '500 14px/20px var(--font-default)', color: 'var(--color-text-brand-strong)' }}>
+                            Update this week&rsquo;s menu
+                        </span>
+                        <button onClick={onDismissBanner} style={{ color: 'var(--color-text-brand-strong)' }}>
+                            ›
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            <div className="flex gap-1.5 px-5 pt-4 overflow-x-auto scrollbar-hide">
+                {DAYS.map((day) => {
+                    const date = addDays(new Date(weekStart), day.value)
+                    const active = day.value === selectedDay
+                    return (
+                        <button
+                            key={day.value}
+                            onClick={() => onSelectDay(day.value)}
+                            className="flex-1 flex flex-col items-center gap-px py-2 rounded-lg shrink-0"
+                            style={{
+                                background: active ? 'var(--color-background-brand)' : 'transparent',
+                                color: active ? 'var(--color-text-on-brand)' : 'var(--color-text-secondary)',
+                            }}
+                        >
+                            <span style={{ font: '500 10px/14px var(--font-default)', letterSpacing: '.06em' }}>{day.label.toUpperCase()}</span>
+                            <span style={{ font: '500 14px/18px var(--font-default)' }}>{date.getDate()}</span>
+                        </button>
+                    )
+                })}
+            </div>
+
+            <div className="flex-1 flex flex-col gap-3.5 px-5 pt-5 pb-28">
+                <MealSection
+                    title="Lunch"
+                    mealType="lunch"
+                    slot={getSlot('lunch')}
+                    weekStart={weekStart}
+                    isEditing={editingMealType === 'lunch'}
+                    dimmed={editingMealType === 'dinner'}
+                    onEditToggle={() => setEditingMealType((prev) => (prev === 'lunch' ? null : 'lunch'))}
+                    onAdd={() => onOpenDishPicker(selectedDay, 'lunch')}
+                    onRemove={handleRemove}
+                />
                 <MealSection
                     title="Dinner"
+                    mealType="dinner"
                     slot={getSlot('dinner')}
+                    weekStart={weekStart}
+                    isEditing={editingMealType === 'dinner'}
+                    dimmed={editingMealType === 'lunch'}
+                    onEditToggle={() => setEditingMealType((prev) => (prev === 'dinner' ? null : 'dinner'))}
                     onAdd={() => onOpenDishPicker(selectedDay, 'dinner')}
-                    onRemoveDish={handleRemoveDish}
+                    onRemove={handleRemove}
                 />
             </div>
         </div>

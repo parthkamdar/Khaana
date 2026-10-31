@@ -1,4 +1,4 @@
-import { NavigationBar } from '@/components/ui1/navigation-bar'
+import { NavigationBar } from '@/components/navigation-bar'
 
 interface Props {
   children: React.ReactNode

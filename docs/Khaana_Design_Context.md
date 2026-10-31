@@ -1,104 +1,83 @@
 # Khaana V2 — Design Context
 
-> **Version:** 1.0 (Aug 2026) · **Supersedes:** `design-tokens.md`, `shared-components-spec.md`, and all `batch-*-spec.md` files
-> **Status:** The design *system* (tokens + component library) is retained wholesale. The design *screens* are not — new wireframes for V2 are being built separately and are not yet reflected here.
+> **Version:** 2.0 (Sep 2026) · **Supersedes:** v1.0 of this doc (the `ui1`-retention version)
+> **Status:** Moon design system is the UI library for Phase 2+. See
+> `docs/decisions/2026-09-11-moon-design-system.md` for the full decision record — this doc is
+> the living reference; that one is the historical why.
 
 ---
 
-## 1. What Carries Over
+## 1. What's in use
 
-The `ui1/` component library (24 components, atoms → molecules → organisms, MD3-inspired, built Feb 2026) is the retained design chassis for V2. It was never the source of V1's failure — the failure was product flow and data model, not visual system. V2 screens will be built *from* these components, not from scratch.
+**Moon design system** (github.com/moondesignsystem/ui, v3.7.2), vendored as static CSS —
+Moon ships tokens + a component class layer, not a React library, so there's no npm package to
+install. The token/component CSS lives in `src/styles/moon/`, imported by `src/app/globals.css`.
+Thin React wrappers around Moon's CSS classes live in `src/components/moon/`, built on demand
+(only the primitives actually used by a screen) rather than all 33 upfront — see that folder's
+`index.ts` for what currently exists.
 
-**Font:** Quicksand, used throughout. Import: `https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap`
+**Font:** DM Sans, loaded via `next/font/google` in `src/app/layout.tsx`, wired as Moon's
+`--font-default` so every Moon component picks up the self-hosted build.
 
----
+## 2. Design tokens (Moon)
 
-## 2. Design Tokens (unchanged, still canonical)
+Full token reference: `src/styles/moon/tokens/` (`primitives.css`, `colors.css`,
+`components.css`, `dark.css`, `typography.css`, `utilities.css`) — these are vendored verbatim
+from upstream, don't hand-edit them; re-sync from the source Claude Design project instead if
+Moon updates. Highlights:
 
-### Colors
+- **Brand color:** Mystic Indigo, `--color-background-brand` / `--color-text-brand` etc.
+  (`rgb(41 75 255)` / `#294BFF`).
+- **Type scale:** `--style-text-{2xs..9xl}-*`, interface default is `md` (14/20).
+- **Spacing:** `--spacing-space-{0..72}`, a 2/4/6/8-based scale.
+- **Radii:** 4px small controls, 8px everything else, 9999px pills.
+- **Borders:** drawn as inset box-shadows (`box-shadow: inset 0 0 0 1px var(--color-border-primary)`), not the `border` property — a variant change never shifts layout.
+- **Dark mode:** `src/styles/moon/tokens/dark.css` under `.dark-theme`/`[data-theme="dark"]` —
+  not currently toggled anywhere in the app, but present if needed.
 
-| Variable | Hex | Usage |
+## 3. Screens built (Phase 2, Sep 2026)
+
+Against the "Khaana V2 Wireframes.dc.html" Claude Design project (round 2, comments applied):
+
+| Screen | Route | Wireframe ref |
 |---|---|---|
-| `--color-base` | `#FFFFFF` | Page background |
-| `--color-layer-1` | `#F8F9FA` | Card backgrounds, bottom sheet bg |
-| `--color-layer-2` | `#E9ECEF` | SearchInput background |
-| `--color-border` | `#DEE2E6` | Borders, dividers |
-| `--color-subtle-dark` | `#495057` | Secondary text, button fills, checked checkbox |
-| `--color-dark` | `#212529` | Primary text, headings |
-| `--color-danger` | `#E57373` | Swipe-to-delete background |
-| `--color-error` | `#B3261E` | Delete button icon/text |
-| `--color-error-container` | `#F9DEDC` | Delete button background |
-| `--color-favourite` | `#309A50` | Filled heart, day-chip dot |
-| `--color-checkbox-border` | `#49454F` | Unchecked checkbox border |
+| Menu (week switcher, day tabs, slot edit) | `/menu` | 1a, 1b, 1d |
+| Week summary | `/menu/summary` | 1c |
+| Dishes (categorized list, detail, form) | `/dishes`, `/dishes/[id]`, `/dishes/new`, `/dishes/[id]/edit` | 1e |
+| Profile (Telegram connect flow) | `/profile` | 1f |
 
-**Gradient:** `linear-gradient(136.15deg, #309A50 0%, #237D3D 33%, #1D6432 66%, #174C27 100%)` — used only on the active NavigationBar icon. Nowhere else.
+Nav is 3 tabs — Menu / Dishes / Profile. No Lists tab; V2 has no `lists`/`items` tables at all.
 
-### Typography
+Wireframe 1g (Telegram nudge message copy) is bot-service content, not a PWA screen — no
+frontend work corresponds to it.
 
-| Token | Weight | Size/Line-height | Usage |
-|---|---|---|---|
-| `heading-1` | 400 | 36/44 | Page titles, detail-page headers |
-| `heading-3` / `body-l` | 400 | 22/28 | Section headers |
-| `body` | 500 | 16/24 | Card titles, form labels, buttons |
-| `body-s` | 500 | 14/20 | Descriptions, macro values (legacy), chip text |
-| `action` / `action-s` | 600 | 16/24 · 14/20 | Button/chip text |
-| `label` | 500 | 12/auto | Small labels, table headers |
-| `label-xs` | 600 | 8/auto | Micro-labels |
+## 4. `ui1/` — retired except for auth
 
-### Spacing, Radii, Icons
+`src/components/ui1/` is down to 4 files: `button.tsx`, `text-input.tsx`, `icon-button.tsx`,
+`icons.tsx`. Kept **only** because auth (`login`, `signup`, `forgot-password`,
+`reset-password`, `invite/[token]`) is explicitly out of scope for the Moon migration and still
+imports them — CLAUDE.md's "retained from V1 as-is" instruction still applies to those specific
+screens. Their supporting CSS tokens/utility classes (`--color-dark`, `.text-heading-*`, etc.)
+were restored in `globals.css` alongside Moon's — the two namespaces don't collide, so both
+coexist without a shim.
 
-- Spacing scale: 4 / 8 / 16 / 24 / 36 / 48px (`--space-xs` → `--space-2xl`).
-- Radii: 4 / 8 / 16 / 24px, and 100px (full/pill) for buttons and search input.
-- Icons: 24×24 nav bar, 20×20 inside 42×43 touch targets, via `@material-symbols/svg-400` + SVGR, barrel-exported from `ui1/icons.ts`.
+**Do not add new `ui1` usage anywhere else.** If auth ever gets its own wireframes and a Moon
+rebuild, delete the rest of `ui1/` and this section at the same time.
 
-Full token file content is preserved above in condensed form; nothing here has changed from the original spec.
+## 5. Known gaps
 
----
+- **`telegram_bindings` has no group-name column.** The Profile screen's connected state shows
+  generic "Connected" copy rather than the wireframe's actual group name ("Ghar ka khaana") —
+  that name would need to come from the Telegram Bot API via the nudge worker (a separate,
+  out-of-scope backend component), not be fabricated in the PWA.
+- **No drag-to-reorder** within a meal slot yet — the grip-handle UI renders (matching the
+  wireframe) but isn't wired to a reorder mutation.
+- **The "update this week's menu" banner is a heuristic**, not a tracked flag: it shows whenever
+  a future week already has content, since no schema column records that a week was auto-copied
+  forward from the previous one.
 
-## 3. Component Reuse Status
+## 6. Retired source documents
 
-Every component in the `ui1/` library, with its V2 fate. "Reuse as-is" means no code change needed. "Reuse, needs adapting" means the component survives but its data/props shift with the new domain. "Retire" means it was built for a domain V2 deletes.
-
-### Atoms — all reuse as-is
-Chip (incl. `onDelete`), IconButton, Button (primary/outline/danger/disabled), Checkbox, SearchInput, TextInput, Dropdown.
-
-### Molecules
-
-| Component | Status | Note |
-|---|---|---|
-| `MacrosBar` | **Retire (v0)** | Built for computed macros, which V2 deletes entirely. Revisit only if Stage 2 rough macro-signal bands ship. |
-| `DishCard` | **Reuse, needs adapting** | `meal-plan` and `dish-list` variants both currently render a macros row — that row is removed/replaced. Image, name, and (new) component-list summary stay. |
-| `ListCard` | Reuse as-is | Unaffected by the pivot. |
-| `ListItem` | Reuse as-is | Unaffected. |
-| `IngredientRow` | **Retire** | Tied to the deleted ingredients domain. |
-| `IngredientTable` | **Retire** | Same. |
-| `BottomSheet` | Reuse as-is | Still the pattern for dish/meal add-edit and Telegram-adjacent confirmations. |
-| `SortMenu` | Reuse as-is | Sort options change (no "Protein High-Low" without macros), structure doesn't. |
-
-### Organisms
-
-| Component | Status | Note |
-|---|---|---|
-| `NavigationBar` | **Reuse, needs adapting** | Ingredients tab goes away (no ingredients section in V2); nav becomes Menu / Dishes / Lists / Profile, or repurposed 4th slot. Confirm final IA when new wireframes land. |
-| `PageHeader` | Reuse as-is | |
-| `WeekNavigator` | Reuse as-is | Mon–Sat, backward-only nav — unchanged in V2. |
-| `MealSection` | **Reuse, needs adapting** | Structure (title + card container + add button) holds; content becomes the component list instead of dish cards with macros. |
-| `EmptyState` | Reuse as-is | |
-| `FormFooter` | Reuse as-is | |
-| `DetailHeader` | Reuse as-is | |
-| `BottomActionBar` | Reuse as-is | |
-| `ConfirmDialog` | Reuse as-is | |
-
----
-
-## 4. What's Explicitly Not Here Yet
-
-- **New V2 screen wireframes** — being designed separately (owner-side), not paper.design. This doc will be updated once they exist; until then, treat §3 above as the component *inventory*, not a screen spec.
-- **Meal-composition editor UI** — the new core interaction (adding/reordering independent components per slot) has no prior V1 equivalent and needs original design work, not adaptation.
-- **Ingredients/macros screens** — permanently removed, not reflected here at all.
-
----
-
-## 5. Retired Source Documents
-
-The following are fully superseded by this doc and safe to remove from the project: `design-tokens.md`, `shared-components-spec.md`, `batch-1-menu-spec.md`, `batch-2-dishes-spec.md`, `batch-3-4-ingredients-lists-spec.md`. Their still-relevant content (tokens, reusable component specs) is captured above; their screen-level detail (tied to the deleted ingredients/macros domain) is not carried forward.
+`docs/redesign-spec.md` and `docs/decisions/2026-04-26-ui-reskin.md` (the Inter/Lucide reskin
+of `ui1`) are superseded by this decision — that direction was never finished and is not being
+revived. Left in place as history, not deleted.

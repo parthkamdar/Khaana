@@ -1,6 +1,50 @@
 # Changelog — Khaana
 
-> **Reverse chronological. Latest at top.** What shipped, when, and the lessons worth remembering. For decision rationale on architectural choices, see `architecture.md` → "Architectural decisions log".
+> **Reverse chronological. Latest at top.** What shipped, when, and the lessons worth remembering. For decision rationale on architectural choices, see `architecture.md` (V1, archived) or `docs/decisions/` (V2).
+
+---
+
+## Aug 30 – Sep 8, 2026 — V2 Pivot: Phase 1 (fresh schema)
+
+Fresh `CREATE`-only schema for the V2 "meal autopilot" domain on a **new** Supabase project
+(`alczcnvtcvuynrmmjhgy`) — the V1 project was destroyed. See
+`docs/decisions/2026-08-30-v2-schema-and-rls.md` and `docs/status/2026-09-08_phase-0-1.md`.
+
+**Shipped (migrations `20260830000001`–`5` in `/supabase/migrations/`, synced to remote):**
+- `households`, `users`, `dishes` (name + optional type/description/image_url), `weekly_plans`,
+  `meal_slots` (day 0–5, no Sunday), `meal_components` (dish_id, free-text `quantity_text`,
+  position), `telegram_bindings` (one shared group chat per household)
+- RLS enabled + household-scoped policies on all 7 tables
+- `households.created_by DEFAULT auth.uid()` — makes signup's `INSERT … RETURNING` pass RLS
+- Kept the V1 `check_email_exists` function migration; archived the broken
+  `invites_public_access` fragment
+
+**Gotchas (each cost a failed `db push`):** `supabase db push` runs the whole file (no UP/DOWN);
+recursive RLS on a `users`-self policy; `INSERT … RETURNING` must satisfy the SELECT policy;
+`CREATE POLICY` validates table refs immediately; new projects default email-confirmation ON.
+
+**Still open:** disable email confirmation (dashboard); `invites` table; `types.ts` regen
+(Phase 2); `recipe-images` storage bucket (Phase 2).
+
+---
+
+## Aug 30, 2026 — V2 Pivot: Phase 0 (chassis cleanup)
+
+Removed all ingredient/macro application code so the chassis (auth, `ui1`, infra) is
+domain-free before building V2 forward.
+
+**Removed:**
+- `src/features/ingredients/` (whole feature), the `/ingredients` route + its nav entry
+- `ui1/MacrosBar`, `ui1/IngredientRow`, `ui1/IngredientTable`, `recipes/ingredient-picker.tsx`
+- The dead `/test-components` page and the V1 `add_recipe_macros` migration
+- Macro/ingredient coupling in `ui1/{dish-card,meal-section,sort-menu}`, the `recipes` feature
+  (kept name + description + image + tags), the `menu` feature (`RecipeWithMacros` → `SlotDish`)
+
+**Result:** zero ingredient/macro references in application code; `pnpm typecheck` + `pnpm build`
+green. `recipes`/`menu`/`lists` still use V1 table names — renamed in Phase 2.
+
+**Also:** archived superseded V1 docs to `docs/_v1-archive/`; added `pnpm-workspace.yaml`
+build-script approval so `pnpm typecheck`/`build` pass the supply-chain preflight.
 
 ---
 

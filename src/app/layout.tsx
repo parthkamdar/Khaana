@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Quicksand } from "next/font/google";
+import { DM_Sans } from "next/font/google";
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { PWAProvider } from "@/components/pwa-provider";
 
-const quicksand = Quicksand({
-  variable: "--font-quicksand",
+const dmSans = DM_Sans({
+  variable: "--font-dm-sans",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#309A50',
+  themeColor: '#294BFF',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
@@ -45,7 +45,7 @@ export default function RootLayout({ children }: Props) {
   return (
     <html lang="en">
       <body
-        className={`${quicksand.variable} antialiased`}
+        className={`${dmSans.variable} antialiased`}
       >
         <PWAProvider>
           <Providers>{children}</Providers>
