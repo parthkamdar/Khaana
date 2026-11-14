@@ -2,6 +2,12 @@
 
 Newest first. A few lines per entry.
 
+## 2026-11-14 — Subagent delegation
+
+- Five subagents in `.claude/agents/`, each pinned to a model: `scout`, `verifier`, `scribe`
+  (haiku) and `packager`, `diagnoser` (sonnet).
+- CLAUDE.md now makes delegation mandatory. The master Opus thread only decides and dispatches.
+
 ## 2026-11-14 — Orchestrator/executor workflow (Claude + opencode)
 
 - Executor moved from Antigravity to opencode with a free model. Claude orchestrates and

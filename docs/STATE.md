@@ -8,8 +8,9 @@
 ## Where we are
 - V3 clean slate is done. Only backend (Supabase schema/RLS), auth, the PWA shell and the
   Vercel deploy remain. Old work is archived in tags `archive/v1` and `archive/v2-pivot`.
-- The orchestrator/executor workflow is installed: Claude plans and verifies, opencode
-  executes (`CLAUDE.md`, `AGENTS.md`, `wp.sh`, `verify.sh`, `repo-index.sh`).
+- The workflow is installed, with three personas: the master Claude (Opus) is the architect,
+  Claude subagents in `.claude/agents/` (scout, packager, verifier, diagnoser, scribe, on
+  Haiku or Sonnet) do the support work, and opencode executes. See `CLAUDE.md` §1–2.
 - The test stack is ready: Vitest + Testing Library, two smoke tests (WP-000).
 
 ## Open work packages
@@ -29,5 +30,7 @@
 
 ## Recent decisions
 - 2026-11-14: Same repo, archive via tags, `v3` trunk (not a new repo).
+- 2026-11-14: The master delegates all support work to subagents (mandatory, CLAUDE.md §2).
+  It runs only one-line `wp.sh` lifecycle commands inline.
 - 2026-11-14: Executor moved from Antigravity to opencode with a free model. The gate is
   `verify.sh`, and Claude runs it, not the executor.
