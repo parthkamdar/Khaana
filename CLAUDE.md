@@ -1,44 +1,65 @@
 # CLAUDE.md
 
-> Claude Code reads CLAUDE.md only, never AGENTS.md directly. The import below pulls in the existing AGENTS.md conventions so nothing has to be duplicated — keep this as line 1.
+> Claude Code reads CLAUDE.md only, never AGENTS.md directly. The import below pulls in the
+> shared conventions. Keep this as line 1.
 
 @AGENTS.md
 
-# V2 Pivot Context (Aug 2026)
+## Where the project is (V3 reset, 2026-11-14)
 
-This repo is mid-pivot from V1 (precise-macro recipe/ingredient planner, abandoned after 1 week — friction, not a good product) to V2 ("meal autopilot"). Before touching code, read in full:
+Khaana is starting over. On 2026-11-14 the repo was reset to a clean slate on branch `v3`.
+Only the **backend, auth and deployment** carry forward. Product, UI and docs are being rebuilt
+from scratch.
 
-- `/docs/Khaana_Context.md` — product context, JTBD, V1 failure analysis, V2 decisions. **Read this first.**
-- `/docs/Khaana_Execution_Plan.md` — phased build plan (Phase 0–4).
-- `/docs/Khaana_System_Architecture.md` — mermaid diagrams: product flow, data model, deployment.
-- `/docs/Khaana_Design_Context.md` — Moon design system adoption + what's left of `ui1`.
+- **Earlier work is archived as git tags, not branches:** `archive/v1` (V1 macro planner),
+  `archive/v2-pivot` (V2 "meal autopilot" plus all its docs), `archive/ui-v2`,
+  `archive/update-login-flow`. Read them with `git show archive/v2-pivot:<path>`. **Don't treat
+  archived docs as current requirements.** They describe abandoned directions. Use them only when
+  Parth points you at something specific.
+- **There's no product spec yet.** Don't invent one. Product calls belong to Parth.
+
+### What carries forward
+
+| Area | Files |
+|---|---|
+| Supabase schema + RLS | `supabase/migrations/*`, `supabase/config.toml`, `src/lib/supabase/types.ts` |
+| Supabase clients | `src/lib/supabase/client.ts`, `src/lib/supabase/server.ts` |
+| Auth logic | `src/middleware.ts`, `src/app/auth/callback/route.ts`, `src/features/auth/` |
+| Auth screens | `src/app/{login,signup,forgot-password,reset-password,invite,setup}/`, using `src/components/ui1/` |
+| App shell / PWA | `src/app/layout.tsx`, `src/app/sw.ts`, `src/app/offline/`, `src/components/{providers,pwa-provider}.tsx`, `public/` |
+| Styling base | `src/app/globals.css`, `src/styles/moon/` (tokens the auth screens render with) |
+| Deploy | Vercel project linked to this repo. Production builds from `main`. |
+
+`src/app/page.tsx` is a placeholder post-login page (it only has sign-out) until the new product
+lands.
 
 ## Workflow: you plan, Antigravity executes
 
-Restored 2026-09-11 (was the model pre-pivot, in `docs/_v1-archive/CLAUDE.md`; re-adopted for
-V2 as-is, updated for the current repo layout). **You are the architect, not the implementer.**
+**You are the architect, not the implementer.** (This workflow is kept for now, and Parth plans
+to improve it.)
 
 | Surface | Role | Owns |
 |---|---|---|
-| Parth (chat) | Scope, product calls, approves phases | Decision docs |
-| **You (Claude Code)** | Discovery, planning, writing prompts, verifying results | This file, the repo's docs, code review |
-| **Antigravity** | Executes prompts exactly as given | The actual code changes |
+| Parth (chat) | Scope, product calls, approves phases | Decisions |
+| **You (Claude Code)** | Discovery, planning, writing prompts, verifying results | This file, `docs/`, code review |
+| **Antigravity** | Executes prompts exactly as given | The code changes |
 
-**All code changes go through an Antigravity prompt — you don't write feature code directly,
-even a one-line fix, unless Parth explicitly says to do it yourself.** Read-only work (grep,
-Read, exploring the repo, DesignSync reads) is unrestricted; only writes are gated.
+**All code changes go through an Antigravity prompt.** Don't write feature code directly, not
+even a one-line fix, unless Parth explicitly says to do it yourself. Read-only work is
+unrestricted.
 
 ### The loop
 
-1. Task arrives (from Parth, or a decision doc in `docs/decisions/`).
-2. You read the doc + relevant code. Ask Parth anything you can't resolve from the repo — don't guess.
-3. Write a **discovery prompt** for Antigravity if the task touches unfamiliar code or an unclear schema. Skip this for small, well-understood changes.
-4. Antigravity's discovery comes back (Parth pastes it in) → you use it to plan.
-5. Break the work into phases — 1 phase if simple, more if not. **One component or one page per prompt** — bigger scopes produce more hallucinations.
-6. Write the Phase N prompt (format below) → Parth runs it in Antigravity.
-7. Status report comes back → **you verify it against the actual repo** (`git status`/`git diff`, open the changed files, run `pnpm typecheck`/`pnpm build`). Don't take the report's word for it.
-8. Drift found → write a fix prompt with the specific deltas, don't move on. Clean → next phase, or done.
-9. Feature done → update `docs/changelog.md` (top of file, reverse-chronological) and stamp the relevant decision doc's status as shipped, same as this session's own work already does.
+1. A task arrives from Parth.
+2. Read the relevant code. Ask Parth anything the repo can't answer. Don't guess.
+3. If the task touches unfamiliar code, write a **discovery prompt** first.
+4. Break the work into phases, **one component or one page per prompt**.
+5. Write the phase prompt (format below). Parth runs it in Antigravity.
+6. When the status report comes back, **verify it against the repo** (`git diff`, open the
+   files, `pnpm typecheck && pnpm lint && pnpm build`). Don't take the report's word for it.
+7. If you find drift, write a fix prompt with the exact deltas. If it's clean, move to the next
+   phase.
+8. When a feature is done, add an entry to the top of `docs/changelog.md`.
 
 ### Antigravity prompt format
 
@@ -46,60 +67,40 @@ Read, exploring the repo, DesignSync reads) is unrestricted; only writes are gat
 ## Task: [one-line summary]
 
 ### Context
-[What we're doing and why — link the decision doc / status doc if one exists]
+[What and why]
 
 ### Read first
-- `path/to/file1.ts`
-- `path/to/file2.tsx`
+- `path/to/file.ts`
 
 ### Implementation
 1. [Concrete change with file path]
-2. [Concrete change with file path]
 
 ### Do NOT
-- [Pull from AGENTS.md's "Never Do" list, plus anything specific to this task]
+- [Task-specific pitfalls, plus AGENTS.md "Never Do"]
 
 ### Status report (mandatory)
-Use the exact format in AGENTS.md's "Status Report Format" section.
+Use the exact format in AGENTS.md "Status Report Format".
 ```
 
-- Reference exact file paths — never "the menu component."
-- For UI work, ask Antigravity to list the Moon token/class values it will use before writing code.
-- Include a "Do NOT" section pulled from real past mistakes, not generic boilerplate.
-- Antigravity's own standing conventions (Always Do / Never Do / Status Report Format) already
-  live in AGENTS.md's "Agent Instructions" section — point Antigravity there, don't restate it.
+## Docs discipline
 
-### What you do NOT do
+The old `docs/` became a junkyard, so this time keep it small:
 
-- Write feature code directly — that's Antigravity's job, unless Parth explicitly asks you to do it yourself for a specific task.
-- Make product calls — bounce those back to Parth.
-- Run destructive ops (DB resets, mass deletes, force pushes) without explicit confirmation, per the general safety rules above.
-- Trust a status report without verifying it against the repo.
-- Carry assumptions forward from a previous session without re-reading the current status doc first.
-
-## Current session scope
-
-Phase 0 and Phase 1 (from `Khaana_Execution_Plan.md`) are done. **Phase 2 (PWA screens) is
-underway** as of 2026-09-11 — the wireframe blocker is cleared (see the Moon decision doc below)
-and Menu/Dishes/Profile are built. Don't re-litigate the design-system choice or re-block on
-"no wireframes" — both are settled. Check the latest status doc for what's actually left.
-
-### Resuming? Read the latest status first
-
-`docs/status/` holds the current handoff. Latest: `docs/status/2026-09-11_phase-2-progress.md`.
-Also see `docs/decisions/2026-08-30-v2-schema-and-rls.md` (schema/RLS) and
-`docs/decisions/2026-09-11-moon-design-system.md` (why Moon over `ui1`).
+- `docs/changelog.md` is the only standing doc. Each entry is a few lines, newest first.
+- Add a decision note (`docs/decisions/YYYY-MM-DD-topic.md`) only for a real decision that
+  someone might re-litigate later. Keep it to one page.
+- When a doc stops being true, **delete or update it in the same change**. Don't pile on
+  status docs.
 
 ## Hard constraints
 
-- The previous Supabase project was **destroyed**. This is a fresh, empty project — there is no live data to preserve. Every migration is `CREATE`, never `ALTER` or data-preserving.
-- Supabase credentials live in `.env.local` — never ask me to paste them into a prompt, and never write them into any file that isn't `.env.local` (which must stay gitignored).
-- Work on a feature branch, never directly on `main`. Commit in small, reviewable chunks — one logical change per commit.
-- **No `ingredients`, `recipe_ingredients`, or macro columns/tables anywhere in V2.** If you find yourself modeling nutrition data, stop — that's explicitly deferred (see `Khaana_Context.md` §7 "Explicitly out of scope").
-- Reuse, don't rebuild: the auth system, RLS policy patterns, the Tiptap editor, and image upload/storage are all retained from V1 as-is. Don't recreate any of these from scratch.
-- **UI library: Moon design system**, not `ui1`. Decided 2026-09-11 once V2 wireframes existed and were built against Moon (`docs/decisions/2026-09-11-moon-design-system.md`) — this **supersedes** the "reuse ui1" line that used to be here. `src/components/ui1/` is retired except for `Button`/`TextInput`/`IconButton`/`icons.tsx`, kept only because auth (login/signup/forgot-password/reset-password/invite) is out of scope for the Moon migration and still imports them. Don't add new ui1 usage anywhere else; Moon wrappers live in `src/components/moon/`, vendored tokens in `src/styles/moon/`.
-- Migrations live in `/supabase/migrations/`, one logical change per file. Keep an UP section
-  and a DOWN section — but **the DOWN must be commented out** (`--`), not runnable SQL:
-  `supabase db push` executes every statement in the file, so a runnable `DROP` in a DOWN block
-  runs right after the CREATEs and fails. (The `AGENTS.md` example showing a runnable DOWN is
-  wrong for this toolchain.) More migration gotchas in `docs/decisions/2026-08-30-v2-schema-and-rls.md`.
+- Supabase credentials live only in `.env.local` (gitignored). Never put them in any other file
+  or in a prompt.
+- Work on a feature branch (`v3` or branches off it), never directly on `main`. Commit in small
+  chunks, one logical change per commit.
+- **Migrations:** the files in `supabase/migrations/` are **already applied** to the live
+  Supabase project. Never edit or delete them. Any schema change for V3 is a **new** migration
+  file, one logical change per file. Keep the DOWN section commented out (`--`), because
+  `supabase db push` runs every statement in the file.
+- Every new table gets RLS scoped to the user's household.
+- Don't add new usage of `src/components/ui1/` outside auth.

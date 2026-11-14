@@ -1,7 +1,5 @@
-// ui1 is retired for the Moon migration (see docs/decisions/2026-09-11-moon-design-system.md).
-// These 4 are kept only because auth (login/signup/forgot-password/reset-password/invite) is
-// explicitly out of scope for this pass and still imports them. Delete this whole folder once
-// auth is rebuilt on Moon too.
+// Auth-screen primitives carried forward from V2 (login/signup/forgot-password/reset-password/invite).
+// Only auth uses these. The V3 product UI will pick its own component layer.
 
 export { IconButton } from './icon-button'
 export type { IconButtonProps } from './icon-button'

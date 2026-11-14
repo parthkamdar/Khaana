@@ -52,3 +52,6 @@ supabase/.branches/
 
 # agents / teamwork coordination scratch
 .agents/
+
+# Claude Code worktrees (local only)
+.claude/worktrees/
