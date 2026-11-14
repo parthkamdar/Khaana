@@ -19,7 +19,8 @@ cd "$(git rev-parse --show-toplevel)"
 
 die() { echo "wp: $*" >&2; exit 1; }
 need_wp() { [[ "${1:-}" =~ ^WP-[0-9]{3}[a-z]?$ ]] || die "expected an id like WP-001, got '${1:-}'"; }
-title_of() { git show "$TRUNK:packages/$1.md" 2>/dev/null | head -n1 | sed -E 's/^# *//'; }
+# Package title without the "# WP-NNN:" prefix.
+title_of() { git show "$TRUNK:packages/$1.md" 2>/dev/null | head -n1 | sed -E 's/^# *(WP-[0-9]+[a-z]?: *)?//'; }
 
 cmd="${1:-}"; shift || true
 case "$cmd" in
@@ -74,7 +75,7 @@ case "$cmd" in
     git switch -q "$TRUNK"
     git merge -q --ff-only "wp/$WP"
     # Changelog: one line per accepted package, newest first under the log heading.
-    LINE="- $(date +%F) · $TITLE · \`$(git rev-parse --short HEAD)\`"
+    LINE="- $(date +%F) · $WP: $TITLE · \`$(git rev-parse --short HEAD)\`"
     python3 - "$LINE" <<'PY'
 import sys, re, pathlib
 p = pathlib.Path("docs/changelog.md"); line = sys.argv[1]
