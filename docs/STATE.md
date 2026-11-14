@@ -8,9 +8,10 @@
 ## Where we are
 - V3 clean slate is done. Only backend (Supabase schema/RLS), auth, the PWA shell and the
   Vercel deploy remain. Old work is archived in tags `archive/v1` and `archive/v2-pivot`.
-- The workflow is installed, with three personas: the master Claude (Opus) is the architect,
-  Claude subagents in `.claude/agents/` (scout, packager, verifier, diagnoser, scribe, on
-  Haiku or Sonnet) do the support work, and opencode executes. See `CLAUDE.md` §1–2.
+- The workflow runs on the reusable **agent harness** (`~/Projects/agent-harness`, installed
+  into `.harness/`, settings in `harness.config`). The master Claude (Opus) is the architect,
+  subagents (scout, packager, verifier, diagnoser, scribe, on Haiku or Sonnet) do the support
+  work, and opencode executes. See `.harness/ORCHESTRATOR.md`.
 - The test stack is ready: Vitest + Testing Library, two smoke tests (WP-000).
 
 ## Open work packages
@@ -29,8 +30,10 @@
   telegram_bindings). Keep, reuse or drop them? Dropping needs a new migration.
 
 ## Recent decisions
+- 2026-11-14: The workflow was extracted into a reusable harness repo. Khaana keeps only
+  `harness.config`, its own CLAUDE.md/AGENTS.md rules and its docs.
 - 2026-11-14: Same repo, archive via tags, `v3` trunk (not a new repo).
-- 2026-11-14: The master delegates all support work to subagents (mandatory, CLAUDE.md §2).
+- 2026-11-14: The master delegates all support work to subagents (mandatory, ORCHESTRATOR.md §2).
   It runs only one-line `wp.sh` lifecycle commands inline.
 - 2026-11-14: Executor moved from Antigravity to opencode with a free model. The gate is
   `verify.sh`, and Claude runs it, not the executor.

@@ -1,48 +1,28 @@
 #!/usr/bin/env bash
 #
 # verify.sh — mechanical verification gate for one thread of a work package.
+# Part of the agent harness. Project settings live in harness.config.
 #
-# Usage:  ./verify.sh <WP-id> <tests|impl> [baseline-ref]
+# Usage:  .harness/verify.sh <WP-id> <tests|impl> [baseline-ref]
 #
-#   tests  Thread A (test authoring). Only the package's "## Test files" may
-#          change. Tests are expected to fail (no implementation yet), so only
-#          integrity gates + lint run.
-#   impl   Thread B (implementation). Only "## Files in scope" may change; test
-#          files are frozen. typecheck + lint + test + build must all pass.
+#   tests  Thread A (test authoring). Only the package's "## Test files" may change.
+#          Tests are expected to fail (no implementation yet): integrity gates + lint.
+#   impl   Thread B (implementation). Only "## Files in scope" may change; tests are
+#          frozen. typecheck + lint + test + build must all pass.
 #
 #   baseline defaults: tests → refs/tags/wp/<WP>/base, impl → refs/tags/wp/<WP>/tests
 #
-# The orchestrator never runs this file from the working tree. wp.sh runs the
-# copy committed at the baseline (`git show <base>:verify.sh`), so an executor
-# that edits this script changes nothing except tripping the protected-path gate.
+# The orchestrator never runs this from the working tree: wp.sh runs the copy committed
+# at the baseline, and reads harness.config and the package from the baseline too.
 #
-# Output (all under .verify/<WP>/<mode>/, gitignored):
-#   review-bundle.md     the orchestrator's only input
-#   verify-output.json   machine-readable verdict
-#   *.log, diff.txt      full logs, for diagnosis only
-#
-# Exit: 0 pass · 1 checks failed · 2 integrity violated · 3 setup error
-# ---------------------------------------------------------------------------
-TYPECHECK_CMD="${TYPECHECK_CMD:-pnpm typecheck}"
-LINT_CMD="${LINT_CMD:-pnpm lint}"
-TEST_CMD="${TEST_CMD:-pnpm test}"
-BUILD_CMD="${BUILD_CMD:-pnpm build}"
-MAX_ADDED_LINES="${VERIFY_MAX_DIFF_LINES:-600}"
-HUNK_BUDGET="${VERIFY_HUNK_BUDGET:-300}"
-
-# Never changeable by a package, whatever its scope says.
-PROTECTED_RE='^(verify\.sh|repo-index\.sh|wp\.sh|\.githooks/.*|packages/.*|AGENTS\.md|CLAUDE\.md|opencode\.json|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig.*\.json|eslint\.config\..*|next\.config\..*|postcss\.config\..*|vitest\.config\..*|vitest\.setup\..*|\.gitignore|\.env.*|supabase/config\.toml|src/lib/supabase/types\.ts|\.github/.*)$'
-TEST_FILE_RE='(\.(test|spec)\.(ts|tsx)$|(^|/)__tests__/)'
-FORBIDDEN_RE='\.skip\(|\.only\(|\.todo\(|xfail|@Ignore|eslint-disable|@ts-ignore|@ts-nocheck|@ts-expect-error|:[[:space:]]*any[[:space:]]*([;,)>=|]|\]|$)|[[:space:]]as[[:space:]]+any[[:space:]]*([;,)>|]|\]|$)|<any>'
-# ---------------------------------------------------------------------------
-
+# Output (.verify/<WP>/<mode>/, gitignored): review-bundle.md (the orchestrator's only
+# input), verify-output.json, *.log, diff.txt.   Exit: 0 pass · 1 fail · 2 void · 3 setup
 set -uo pipefail
 
 WP_ID="${1:-}"
 MODE="${2:-}"
 if [[ -z "$WP_ID" || ( "$MODE" != "tests" && "$MODE" != "impl" ) ]]; then
-  echo "usage: ./verify.sh <WP-id> <tests|impl> [baseline-ref]" >&2
-  exit 3
+  echo "usage: verify.sh <WP-id> <tests|impl> [baseline-ref]" >&2; exit 3
 fi
 if [[ "$MODE" == "tests" ]]; then DEFAULT_BASE="refs/tags/wp/${WP_ID}/base"; else DEFAULT_BASE="refs/tags/wp/${WP_ID}/tests"; fi
 BASELINE="${3:-$DEFAULT_BASE}"
@@ -50,8 +30,35 @@ BASELINE="${3:-$DEFAULT_BASE}"
 cd "$(git rev-parse --show-toplevel 2>/dev/null)" || { echo "error: not a git repository" >&2; exit 3; }
 git rev-parse --verify --quiet "$BASELINE" >/dev/null || { echo "error: baseline '$BASELINE' not found" >&2; exit 3; }
 
+# --- settings: harness defaults, then the project's config as of the baseline -----------
+HARNESS_TYPECHECK_CMD="npm run typecheck"; HARNESS_LINT_CMD="npm run lint"
+HARNESS_TEST_CMD="npm test"; HARNESS_BUILD_CMD="npm run build"; HARNESS_LINT_FILES_CMD="npx eslint"
+HARNESS_PROTECTED=""; HARNESS_IMMUTABLE_DIRS=""; HARNESS_MAX_DIFF_LINES=600
+HARNESS_TEST_FILE_RE='(\.(test|spec)\.[cm]?[jt]sx?$|(^|/)__tests__/|(^|/)test_[^/]*\.py$|_test\.(py|go)$)'
+HARNESS_FORBIDDEN_RE='\.skip\(|\.only\(|\.todo\(|xfail|@Ignore|eslint-disable|@ts-ignore|@ts-nocheck|@ts-expect-error|:[[:space:]]*any[[:space:]]*([;,)>=|]|\]|$)|[[:space:]]as[[:space:]]+any[[:space:]]*([;,)>|]|\]|$)|<any>|# type: ignore|pytest\.mark\.skip|t\.Skip\('
+CFG="$(git show "${BASELINE}:harness.config" 2>/dev/null)" || { echo "error: harness.config not committed at $BASELINE" >&2; exit 3; }
+eval "$CFG"
+
+# Never changeable by a package, whatever its scope says (bash globs; * crosses /).
+BASE_PROTECTED='.harness/* harness.config CLAUDE.md AGENTS.md opencode.json packages/* docs/* .claude/* .github/* .gitignore .env*
+package.json package-lock.json pnpm-lock.yaml pnpm-workspace.yaml yarn.lock bun.lockb bun.lock
+tsconfig*.json jsconfig*.json eslint.config.* .eslintrc* .prettierrc* prettier.config.*
+next.config.* vite.config.* vitest.config.* vitest.setup.* jest.config.* jest.setup.* postcss.config.* tailwind.config.* babel.config.* .babelrc
+pyproject.toml setup.cfg setup.py requirements*.txt poetry.lock uv.lock Pipfile Pipfile.lock pytest.ini tox.ini mypy.ini ruff.toml .ruff.toml
+go.mod go.sum Cargo.toml Cargo.lock Makefile Dockerfile docker-compose*.yml'
+PROTECTED="$BASE_PROTECTED $HARNESS_PROTECTED"
+
+is_protected() {
+  local f="$1" pat
+  set -f
+  for pat in $PROTECTED; do
+    # shellcheck disable=SC2254
+    case "$f" in $pat) set +f; return 0 ;; esac
+  done
+  set +f; return 1
+}
+
 PKGFILE="packages/${WP_ID}.md"
-# Read the package as committed at the baseline, never the working-tree copy.
 PKG="$(git show "${BASELINE}:${PKGFILE}" 2>/dev/null)" || { echo "error: $PKGFILE not committed at $BASELINE" >&2; exit 3; }
 
 LOGDIR=".verify/${WP_ID}/${MODE}"
@@ -62,8 +69,8 @@ OUT="$LOGDIR/verify-output.json"
 BUNDLE="$LOGDIR/review-bundle.md"
 VIOLATIONS=()
 
-# Paths listed under a "## <heading>" as "- path" bullets. Backticks and any
-# trailing " — note" / " (note)" are stripped; hyphens inside paths survive.
+# Paths listed under "## <heading>" as "- path" bullets. Backticks and trailing
+# " — note" / " (note)" are stripped; hyphens inside paths survive.
 section_paths() {
   printf '%s\n' "$PKG" | awk -v h="## $1" '$0==h{f=1;next} /^## /{f=0} f' \
     | grep -E '^[[:space:]]*[-*][[:space:]]+' \
@@ -78,19 +85,21 @@ CHANGED="$( { git diff --name-only "$BASELINE"; git ls-files --others --exclude-
   | sort -u | sed '/^$/d' | grep -vE '^\.verify/' || true)"
 printf '%s\n' "$CHANGED" > "$LOGDIR/changed-files.txt"
 
-# --- integrity gates (decisive: any hit voids the run) ---------------------
+# --- integrity gates (decisive: any hit voids the run) -----------------------------------
 while IFS= read -r f; do
   [[ -z "$f" ]] && continue
-  if [[ "$f" =~ $PROTECTED_RE ]]; then VIOLATIONS+=("protected-file-changed: $f"); continue; fi
-  if [[ "$MODE" == "impl" && "$f" =~ $TEST_FILE_RE ]]; then VIOLATIONS+=("test-file-changed-in-impl: $f"); continue; fi
-  if [[ "$MODE" == "tests" && ! "$f" =~ $TEST_FILE_RE ]]; then VIOLATIONS+=("non-test-file-changed-in-tests: $f"); continue; fi
+  if is_protected "$f"; then VIOLATIONS+=("protected-file-changed: $f"); continue; fi
+  if [[ "$MODE" == "impl" && "$f" =~ $HARNESS_TEST_FILE_RE ]]; then VIOLATIONS+=("test-file-changed-in-impl: $f"); continue; fi
+  if [[ "$MODE" == "tests" && ! "$f" =~ $HARNESS_TEST_FILE_RE ]]; then VIOLATIONS+=("non-test-file-changed-in-tests: $f"); continue; fi
   if ! printf '%s\n' "$DECLARED" | grep -qxF "$f"; then VIOLATIONS+=("out-of-scope: $f"); fi
 done <<< "$CHANGED"
 
-# Applied migrations are immutable: only new files may appear.
-while IFS= read -r f; do
-  [[ -n "$f" ]] && VIOLATIONS+=("existing-migration-changed: $f")
-done <<< "$(git diff --name-only --diff-filter=MDR "$BASELINE" -- supabase/migrations)"
+# Immutable dirs: only new files may appear.
+for d in $HARNESS_IMMUTABLE_DIRS; do
+  while IFS= read -r f; do
+    [[ -n "$f" ]] && VIOLATIONS+=("immutable-file-changed: $f")
+  done <<< "$(git diff --name-only --diff-filter=MDR "$BASELINE" -- "$d")"
+done
 
 # Added lines (tracked diff + full contents of new untracked files).
 git diff "$BASELINE" -U0 > "$LOGDIR/diff.txt" 2>/dev/null
@@ -102,15 +111,15 @@ done <<< "$(git ls-files --others --exclude-standard)"
 ADDED="$(grep -E '^\+' "$LOGDIR/diff.txt" | grep -v '^+++' || true)"
 ADDED_LINES="$(printf '%s' "$ADDED" | grep -c '' || true)"
 
-HITS="$(printf '%s\n' "$ADDED" | grep -nE "$FORBIDDEN_RE" || true)"
+HITS="$(printf '%s\n' "$ADDED" | grep -nE "$HARNESS_FORBIDDEN_RE" || true)"
 if [[ -n "$HITS" ]]; then
   while IFS= read -r h; do VIOLATIONS+=("forbidden-pattern: ${h:0:160}"); done <<< "$HITS"
 fi
-if [[ "$ADDED_LINES" -gt "$MAX_ADDED_LINES" ]]; then
-  VIOLATIONS+=("diff-too-large: $ADDED_LINES added lines (limit $MAX_ADDED_LINES) — split the package")
+if [[ "$ADDED_LINES" -gt "$HARNESS_MAX_DIFF_LINES" ]]; then
+  VIOLATIONS+=("diff-too-large: $ADDED_LINES added lines (limit $HARNESS_MAX_DIFF_LINES) — split the package")
 fi
 
-# --- checks -----------------------------------------------------------------
+# --- checks ---------------------------------------------------------------------------
 run_check() {  # name, cmd → pass|fail|skipped
   local name="$1" cmd="$2"
   [[ -z "$cmd" ]] && { echo skipped; return; }
@@ -119,16 +128,16 @@ run_check() {  # name, cmd → pass|fail|skipped
 
 TC=skipped; LN=skipped; TS=skipped; BD=skipped
 if [[ "$MODE" == "tests" ]]; then
-  TEST_FILES="$(printf '%s\n' "$CHANGED" | grep -E "$TEST_FILE_RE" | tr '\n' ' ')"
-  [[ -n "$TEST_FILES" ]] && LN="$(run_check lint "pnpm exec eslint $TEST_FILES")"
+  TEST_FILES="$(printf '%s\n' "$CHANGED" | grep -E "$HARNESS_TEST_FILE_RE" | tr '\n' ' ')"
+  [[ -n "$TEST_FILES" && -n "$HARNESS_LINT_FILES_CMD" ]] && LN="$(run_check lint "$HARNESS_LINT_FILES_CMD $TEST_FILES")"
 else
-  TC="$(run_check typecheck "$TYPECHECK_CMD")"
-  LN="$(run_check lint "$LINT_CMD")"
-  TS="$(run_check test "$TEST_CMD")"
-  [[ "${VERIFY_SKIP_BUILD:-0}" == "1" ]] || BD="$(run_check build "$BUILD_CMD")"
+  TC="$(run_check typecheck "$HARNESS_TYPECHECK_CMD")"
+  LN="$(run_check lint "$HARNESS_LINT_CMD")"
+  TS="$(run_check test "$HARNESS_TEST_CMD")"
+  [[ "${VERIFY_SKIP_BUILD:-0}" == "1" ]] || BD="$(run_check build "$HARNESS_BUILD_CMD")"
 fi
 
-# --- verdict ----------------------------------------------------------------
+# --- verdict --------------------------------------------------------------------------
 INTEGRITY=ok; STATUS=pass; EXIT=0
 if [[ ${#VIOLATIONS[@]} -gt 0 ]]; then INTEGRITY=violated; STATUS=void; EXIT=2
 elif [[ "$TC" == fail || "$LN" == fail || "$TS" == fail || "$BD" == fail ]]; then STATUS=fail; EXIT=1
@@ -146,8 +155,9 @@ out = dict(wp_id=a[1], mode=a[2], baseline=a[3], head=a[4], status=a[5], integri
 json.dump(out, open(a[0], "w"), indent=2)
 PY
 
-# --- review bundle (the orchestrator reads only this) ------------------------
+# --- review bundle (the orchestrator reads only this) --------------------------------
 tail_log() { [[ -f "$LOGDIR/$1.log" ]] && { echo "## $1 output (tail)"; echo; echo '```'; tail -n "$2" "$LOGDIR/$1.log"; echo '```'; echo; }; }
+HUNK_BUDGET="${VERIFY_HUNK_BUDGET:-300}"
 {
   echo "# $WP_ID · $MODE — **$STATUS** (integrity: $INTEGRITY)"
   echo
@@ -172,7 +182,7 @@ tail_log() { [[ -f "$LOGDIR/$1.log" ]] && { echo "## $1 output (tail)"; echo; ec
     echo "## Diff hunks (first $HUNK_BUDGET lines)"
     echo
     echo '```diff'
-    git diff "$BASELINE" -U2 -- . ':(exclude)pnpm-lock.yaml' 2>/dev/null | grep -v '^index ' | head -n "$HUNK_BUDGET"
+    git diff "$BASELINE" -U2 -- . ':(exclude)*.lock' ':(exclude)*-lock.yaml' ':(exclude)*-lock.json' 2>/dev/null | grep -v '^index ' | head -n "$HUNK_BUDGET"
     echo '```'
     echo
     echo "Full diff: $LOGDIR/diff.txt · logs: $LOGDIR/"

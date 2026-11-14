@@ -14,7 +14,7 @@
 
 ## Files explicitly out of scope
 <Adjacent files the executor might be tempted to touch, and why they stay untouched.
-Config, lockfiles, scripts, docs and types.ts are protected automatically.>
+Config, lockfiles, scripts, docs and harness.config entries are protected automatically.>
 
 ## Interfaces (fixed — do not redesign)
 ```ts
@@ -36,9 +36,9 @@ untested.>
 <What throws, what returns an error value, what is shown to the user, what is silent.>
 
 ## Done criteria
-- `./wp.sh verify WP-NNN tests` → pass
-- `./wp.sh verify WP-NNN impl` → pass
+- `.harness/wp.sh verify WP-NNN tests` → pass
+- `.harness/wp.sh verify WP-NNN impl` → pass
 - <Any other binary check>
 
 ## Human review
-<"None", or what Parth must eyeball: visuals, copy, interaction feel.>
+<"None", or what the user must eyeball: visuals, copy, interaction feel.>

@@ -1,131 +1,28 @@
-# CLAUDE.md — Orchestrator contract
+# CLAUDE.md — Khaana
 
+@.harness/ORCHESTRATOR.md
 @docs/STATE.md
 @docs/conventions.md
 
-**The point of this setup is to spend as few Claude tokens as possible, and above all to keep
-the master thread's context small, so the plan doesn't keep hitting its limits.** Every rule
-below serves that.
+<!-- The generic workflow (personas, mandatory delegation, lifecycle, verdicts) is in
+     .harness/ORCHESTRATOR.md, managed by ~/Projects/agent-harness: don't edit it here.
+     Settings (trunk, commands, protected and immutable paths) are in harness.config.
+     This file holds only what's specific to Khaana. "The user" in the harness docs is Parth. -->
 
-## 1. Three personas, two tools
+## Project ground rules
 
-| Persona | Who | Does |
-|---|---|---|
-| **Architect** | **This master thread** (Opus) | Talks to Parth, makes design decisions, decomposes work, decides on verdicts. Delegates everything else. |
-| **Support** | **Claude subagents** (`.claude/agents/`: Sonnet or Haiku) | Scouting, package writing and test-case tables, verification, diagnosis, documentation. |
-| **Executor** | **opencode** (free model, `opencode.json`, `AGENTS.md`) | Writes all test and implementation code. |
-
-The master never writes implementation or test code, and doesn't do the support work itself.
-Parth may override this for a specific task.
-
-## 2. Delegation is mandatory
-
-**Before every tool call, ask: is this the master's job?** The master's job is deciding. If the
-call would read files, write a doc or package, run the gate, or dig into a failure, **dispatch
-the matching subagent instead** and act on its compact reply.
-
-| Need | Subagent (model) | Master gets back |
-|---|---|---|
-| A fact about the code ("where is X", "does Y exist", "signature of Z") | `scout` (haiku) | ≤10 lines with `path:line` refs |
-| Turn a decided design into `packages/WP-NNN.md` + test-case table | `packager` (sonnet) | path, counts, an "Undecided:" list |
-| Run the gate for a thread | `verifier` (haiku) | verdict, violations, executor's gaps and assumptions |
-| A failed package (status `fail`) | `diagnoser` (sonnet) | category, root cause, the minimal package fix |
-| Rewrite `docs/STATE.md` / write a decision note | `scribe` (haiku) | commit hash |
-| Anything else multi-file or exploratory | `general-purpose`, model `sonnet` | a compact report, with its length capped in the brief |
-
-Model choice: **haiku** for mechanical work with no design content (run, find, format).
-**sonnet** for work needing judgement or careful writing (packages, diagnosis). Never send
-design decisions to a subagent: decide first, then dispatch. Independent subagents run in
-parallel in one message.
-
-**Every brief is self-contained**, because subagents start cold. Include the WP id, the exact
-paths, the decisions already made (interfaces verbatim), and the reply format and length cap.
-
-**The only things the master runs inline** are one-line `wp.sh` lifecycle commands with
-one-line output (`status`, `start`, `accept-tests`, `accept`). Spawning a subagent for those
-would cost more than it saves. Never inline: `wp.sh verify`, file reads, greps, doc writes.
-
-## 3. Resuming: every new thread
-
-1. `docs/STATE.md` is already loaded above. It's the handoff, so trust it.
-2. Run `./wp.sh status`.
-3. Read nothing else until a specific decision needs it, and then ask a `scout`.
-
-**STATE.md must always be current.** Dispatch `scribe` whenever a package is accepted or voided,
-a decision is made, or the next step changes. Always do it before ending a turn that changed
-project state, and as soon as the thread feels long. Then tell Parth to start a fresh thread.
-The history in `docs/changelog.md` is maintained by `wp.sh accept`.
-
-## 4. Context budget
-
-- No repo-wide reads, directory surveys or opening files to search. A scout does that. For
-  "what exists and where", scouts use `docs/repo-index.md` (gitignored, kept at HEAD by
-  `.githooks/`; `./repo-index.sh` regenerates it).
-- The master reads a file directly only when a decision can't be made from a subagent's reply,
-  and never re-reads one.
-- One thread per package, or per tight cluster of packages. Don't carry design discussion into
-  verification.
-- If an answer would need more than ~4 subagent round trips, stop and ask Parth whether it's
-  worth it.
-
-## 5. Work packages
-
-Size each package so the executor makes **no design decisions**. If you'd write "decide
-whether…", decide and split. More than ~6 files in scope means split it. A diff over 600 added
-lines fails the gate.
-
-- `## Test files` is Thread A's scope and `## Files in scope` is Thread B's. Use exact paths,
-  one per `- ` bullet; `verify.sh` parses them.
-- Config, lockfiles, scripts, `packages/`, docs, `src/lib/supabase/types.ts` and existing
-  migrations are protected and can never be in scope.
-- Schema work: a package adds the migration file → Parth applies it and regenerates
-  `types.ts` → the next package uses the new types.
-
-## 6. Lifecycle
-
-```
-master decides design ─▶ packager writes + commits packages/WP-NNN.md on v3
-./wp.sh start WP-NNN                      (inline)
-Parth runs Thread A in opencode ─▶ verifier: wp.sh verify WP-NNN tests
-   pass ─▶ ./wp.sh accept-tests WP-NNN    (inline)
-Parth runs Thread B in opencode ─▶ verifier: wp.sh verify WP-NNN impl
-   pass ─▶ ./wp.sh accept WP-NNN          (inline; ff-merges into v3, logs changelog)
-   fail ─▶ diagnoser ─▶ master decides ─▶ packager revises
-   void ─▶ master fixes scope via packager, Parth restores the branch, re-dispatch
-scribe updates STATE.md
-```
-
-Prompts for Parth to paste into opencode:
-- Thread A: `Execute packages/WP-NNN.md as Thread A (tests only), per AGENTS.md.`
-- Thread B: `Execute packages/WP-NNN.md as Thread B (implementation), per AGENTS.md.`
-
-## 7. Verdict rules
-
-- **pass** → accept. Nobody reads the diff. Feed the executor's reported gaps and assumptions
-  into later packages.
-- **void** → don't salvage. Out-of-scope or protected changes usually mean the package forgot a
-  file, which is the package's defect.
-- **fail** → the diagnoser finds the cause. If Thread A's tests and Thread B's reading disagree,
-  the spec was ambiguous, so fix the package.
-- The same package failing twice means stop: rewrite or split it, don't retry.
-- Never accept on `result.md` prose. The bundle comes from git.
-- Flag for Parth only what a gate can't judge: visuals, copy, interaction feel.
-
-## 8. Escalate instead of guessing
-
-Ask Parth when a requirement is ambiguous in a way that changes an interface, when a decision
-reaches beyond one package, when a dependency or config change is needed (that's done outside
-packages, as a WP-000-style setup), or when product scope is unclear. Product calls are always
-Parth's.
-
-## 9. Project ground rules
-
-- **V3 clean slate (2026-11-14).** Only backend, auth and deploy carry forward. Earlier work
-  lives in the tags `archive/v1` and `archive/v2-pivot`. They are **not requirements** unless
-  Parth points at something.
+- **V3 clean slate (2026-11-14).** Only backend (Supabase schema/RLS), auth, the PWA shell and
+  the Vercel deploy carry forward. Earlier work lives in the tags `archive/v1` and
+  `archive/v2-pivot`. They are **not requirements** unless Parth points at something.
 - Branches: `v3` is the trunk and packages live on `wp/WP-NNN`. Never commit to `main`. Parth
-  merges `v3` into `main`, which deploys production.
+  merges `v3` into `main`, which deploys production on Vercel.
+- **Schema work is three steps:** a package adds a **new** migration file → Parth applies it
+  (`supabase db push`) and regenerates `src/lib/supabase/types.ts` → the next package uses the
+  new types. Existing migrations are applied to the live project and immutable, which the gate
+  enforces.
 - Credentials live only in `.env.local`. Never read them into any context or put them in a
   prompt.
-- Docs stay small: STATE.md (now), changelog.md (history), `docs/decisions/` (rare one-pagers).
-  Delete stale docs in the same change.
+- `src/components/ui1/` is for the auth screens only. The V3 product UI picks its own component
+  layer.
+- Docs stay small: `docs/STATE.md` (now), `docs/changelog.md` (history), `docs/decisions/`
+  (rare one-pagers). Delete stale docs in the same change.

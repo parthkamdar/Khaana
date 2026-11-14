@@ -1,3 +1,0 @@
-#!/usr/bin/env bash
-# Keep docs/repo-index.md stamped at HEAD (it is gitignored).
-./repo-index.sh >/dev/null 2>&1 || true

@@ -1,21 +1,24 @@
 #!/usr/bin/env bash
 #
-# wp.sh — work-package lifecycle. One command per step, compact output, so the
-# orchestrator spends tokens on decisions, not on git plumbing.
+# wp.sh — work-package lifecycle. One command per step with compact output, so the
+# orchestrator spends tokens on decisions, not git plumbing. Part of the agent harness.
 #
-#   ./wp.sh start  WP-001          branch wp/WP-001 off v3, tag the base
-#   ./wp.sh verify WP-001 tests    gate Thread A (runs verify.sh from the baseline)
-#   ./wp.sh accept-tests WP-001    commit Thread A's tests, tag wp/WP-001/tests
-#   ./wp.sh verify WP-001 impl     gate Thread B
-#   ./wp.sh accept WP-001          commit impl, ff-merge into v3, log to changelog, clean up
-#   ./wp.sh status                 one-line view of every open package
+#   .harness/wp.sh start  WP-001          branch wp/WP-001 off the trunk, tag the base
+#   .harness/wp.sh verify WP-001 tests    gate Thread A (runs verify.sh from the baseline)
+#   .harness/wp.sh accept-tests WP-001    commit Thread A's tests, tag wp/WP-001/tests
+#   .harness/wp.sh verify WP-001 impl     gate Thread B
+#   .harness/wp.sh accept WP-001          commit impl, ff-merge into trunk, log changelog, clean up
+#   .harness/wp.sh status                 one line per open package
 #
-# verify prints the review bundle plus the executor's reported deviations, gaps
-# and assumptions from .verify/<WP>/<mode>/result.md — one call, everything needed.
-# ---------------------------------------------------------------------------
+# verify prints the review bundle plus the executor's reported deviations, gaps and
+# assumptions from .verify/<WP>/<mode>/result.md: one call, everything needed.
 set -euo pipefail
-TRUNK="${WP_TRUNK:-v3}"
 cd "$(git rev-parse --show-toplevel)"
+
+HARNESS_TRUNK="main"
+# shellcheck disable=SC1091
+[[ -f harness.config ]] && source harness.config
+TRUNK="$HARNESS_TRUNK"
 
 die() { echo "wp: $*" >&2; exit 1; }
 need_wp() { [[ "${1:-}" =~ ^WP-[0-9]{3}[a-z]?$ ]] || die "expected an id like WP-001, got '${1:-}'"; }
@@ -40,7 +43,7 @@ case "$cmd" in
     if [[ "$MODE" == tests ]]; then BASE="refs/tags/wp/$WP/base"; else BASE="refs/tags/wp/$WP/tests"; fi
     git rev-parse -q --verify "$BASE" >/dev/null || die "missing $BASE"
     set +e
-    bash <(git show "$BASE:verify.sh") "$WP" "$MODE" "$BASE" >/dev/null 2>&1
+    bash <(git show "$BASE:.harness/verify.sh") "$WP" "$MODE" "$BASE" >/dev/null 2>&1
     CODE=$?
     set -e
     DIR=".verify/$WP/$MODE"
@@ -74,12 +77,11 @@ case "$cmd" in
     git commit -q -m "feat($WP): $TITLE" -m "Implementation gated by verify.sh (impl mode)."
     git switch -q "$TRUNK"
     git merge -q --ff-only "wp/$WP"
-    # Changelog: one line per accepted package, newest first under the log heading.
     LINE="- $(date +%F) · $WP: $TITLE · \`$(git rev-parse --short HEAD)\`"
     python3 - "$LINE" <<'PY'
-import sys, re, pathlib
+import sys, pathlib
 p = pathlib.Path("docs/changelog.md"); line = sys.argv[1]
-s = p.read_text()
+s = p.read_text() if p.exists() else "# Changelog\n"
 marker = "## Work packages\n"
 if marker not in s:
     s = s.rstrip("\n") + "\n\n" + marker + "\n"
@@ -90,7 +92,7 @@ PY
     git commit -q -m "docs: log $WP in changelog"
     git branch -q -d "wp/$WP"
     git tag -d "wp/$WP/base" "wp/$WP/tests" >/dev/null
-    echo "accepted $WP into $TRUNK ($(git rev-parse --short HEAD)) — update docs/STATE.md"
+    echo "accepted $WP into $TRUNK ($(git rev-parse --short HEAD)) — dispatch scribe to update docs/STATE.md"
     ;;
 
   status)
@@ -99,9 +101,9 @@ PY
       stage="impl pending"; git rev-parse -q --verify "refs/tags/wp/$WP/tests" >/dev/null || stage="tests pending"
       echo "$WP · $stage · $(title_of "$WP")"
     done
-    echo "on: $(git branch --show-current)"
+    echo "on: $(git branch --show-current) · harness $(cat .harness/VERSION 2>/dev/null || echo '?')"
     ;;
 
   *)
-    sed -n '3,15p' "$0"; exit 1 ;;
+    sed -n '3,14p' "$0"; exit 1 ;;
 esac

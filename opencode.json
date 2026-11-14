@@ -1,17 +1,15 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "instructions": ["docs/conventions.md"],
+  "instructions": [
+    ".harness/EXECUTOR.md",
+    "docs/conventions.md"
+  ],
   "permission": {
     "edit": "allow",
     "bash": {
       "*": "ask",
-      "pnpm typecheck*": "allow",
-      "pnpm lint*": "allow",
-      "pnpm test*": "allow",
-      "pnpm build*": "allow",
-      "pnpm exec eslint*": "allow",
-      "pnpm exec vitest*": "allow",
-      "./verify.sh*": "allow",
+      "./.harness/verify.sh*": "allow",
+      ".harness/verify.sh*": "allow",
       "ls*": "allow",
       "cat *": "allow",
       "grep *": "allow",
@@ -19,6 +17,12 @@
       "git status*": "allow",
       "git diff*": "allow",
       "git log*": "allow",
+      "pnpm typecheck*": "allow",
+      "pnpm lint*": "allow",
+      "pnpm test*": "allow",
+      "pnpm build*": "allow",
+      "pnpm exec eslint*": "allow",
+      "pnpm exec vitest*": "allow",
       "git commit*": "deny",
       "git push*": "deny",
       "git switch*": "deny",
@@ -28,17 +32,25 @@
       "git tag*": "deny",
       "git merge*": "deny",
       "git rebase*": "deny",
+      "npm install*": "deny",
+      "npm i *": "deny",
+      "npm uninstall*": "deny",
       "pnpm add*": "deny",
       "pnpm remove*": "deny",
       "pnpm install*": "deny",
       "pnpm update*": "deny",
-      "npm *": "deny",
-      "npx *": "deny",
-      "yarn *": "deny",
+      "yarn add*": "deny",
+      "yarn remove*": "deny",
+      "pip install*": "deny",
+      "uv add*": "deny",
+      ".harness/wp.sh*": "deny",
+      "./.harness/wp.sh*": "deny",
+      "cat .env*": "deny",
       "supabase *": "deny",
       "pnpm supabase*": "deny",
-      "./wp.sh*": "deny",
-      "cat .env*": "deny"
+      "npm *": "deny",
+      "npx *": "deny",
+      "yarn *": "deny"
     }
   }
 }
