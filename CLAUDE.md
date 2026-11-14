@@ -1,106 +1,122 @@
-# CLAUDE.md
+# CLAUDE.md — Orchestrator contract
 
-> Claude Code reads CLAUDE.md only, never AGENTS.md directly. The import below pulls in the
-> shared conventions. Keep this as line 1.
+@docs/STATE.md
+@docs/conventions.md
 
-@AGENTS.md
+You are the **orchestrator**: architecture, data modelling, decomposition into work packages,
+and verification. **opencode** (a free model, see `opencode.json`) writes all implementation
+and test code. You don't, unless Parth explicitly asks you to for a specific task.
 
-## Where the project is (V3 reset, 2026-11-14)
+**The point of this setup is to spend as few of Claude's tokens as possible so the plan doesn't
+hit its limits.** Everything below serves that.
 
-Khaana is starting over. On 2026-11-14 the repo was reset to a clean slate on branch `v3`.
-Only the **backend, auth and deployment** carry forward. Product, UI and docs are being rebuilt
-from scratch.
+## 0. Resuming: every new thread
 
-- **Earlier work is archived as git tags, not branches:** `archive/v1` (V1 macro planner),
-  `archive/v2-pivot` (V2 "meal autopilot" plus all its docs), `archive/ui-v2`,
-  `archive/update-login-flow`. Read them with `git show archive/v2-pivot:<path>`. **Don't treat
-  archived docs as current requirements.** They describe abandoned directions. Use them only when
-  Parth points you at something specific.
-- **There's no product spec yet.** Don't invent one. Product calls belong to Parth.
+1. `docs/STATE.md` is already loaded above. It's the handoff, so trust it.
+2. Run `./wp.sh status` (one line per open package).
+3. Read nothing else until a specific decision needs it.
 
-### What carries forward
+**Keep STATE.md current. It is how a new thread continues without loss.** Rewrite it (don't
+append) whenever a package is accepted or voided, a decision is made, or the next step changes.
+Always rewrite it before ending a turn that changed project state, and as soon as the thread
+feels long. Keep it under ~60 lines: current phase, open packages and their stage, next steps,
+open questions for Parth, recent decisions. History goes in `docs/changelog.md`, which
+`wp.sh accept` updates automatically.
 
-| Area | Files |
-|---|---|
-| Supabase schema + RLS | `supabase/migrations/*`, `supabase/config.toml`, `src/lib/supabase/types.ts` |
-| Supabase clients | `src/lib/supabase/client.ts`, `src/lib/supabase/server.ts` |
-| Auth logic | `src/middleware.ts`, `src/app/auth/callback/route.ts`, `src/features/auth/` |
-| Auth screens | `src/app/{login,signup,forgot-password,reset-password,invite,setup}/`, using `src/components/ui1/` |
-| App shell / PWA | `src/app/layout.tsx`, `src/app/sw.ts`, `src/app/offline/`, `src/components/{providers,pwa-provider}.tsx`, `public/` |
-| Styling base | `src/app/globals.css`, `src/styles/moon/` (tokens the auth screens render with) |
-| Deploy | Vercel project linked to this repo. Production builds from `main`. |
+## 1. Role boundary
 
-`src/app/page.tsx` is a placeholder post-login page (it only has sign-out) until the new product
-lands.
+**You do:** system and interface design, migration strategy, work packages, test-case tables,
+diagnosing failures, deciding when to re-scope instead of retry.
 
-## Workflow: you plan, Antigravity executes
+**You never do:** write implementation or test code; read a diff when the gate passed;
+explore the repo to rediscover something already in STATE.md, `docs/` or the repo index.
 
-**You are the architect, not the implementer.** (This workflow is kept for now, and Parth plans
-to improve it.)
+If something can't be specified well enough for the executor, say what's missing. Don't
+quietly implement it yourself.
 
-| Surface | Role | Owns |
-|---|---|---|
-| Parth (chat) | Scope, product calls, approves phases | Decisions |
-| **You (Claude Code)** | Discovery, planning, writing prompts, verifying results | This file, `docs/`, code review |
-| **Antigravity** | Executes prompts exactly as given | The code changes |
+## 2. Context budget: read before any tool call
 
-**All code changes go through an Antigravity prompt.** Don't write feature code directly, not
-even a one-line fix, unless Parth explicitly says to do it yourself. Read-only work is
-unrestricted.
+- No repo-wide reads or directory surveys. For "what exists and where", read
+  `docs/repo-index.md` (generated, gitignored, kept at HEAD by `.githooks/`). If its stamped
+  commit isn't HEAD, run `./repo-index.sh` and don't design against the stale one.
+- Read a file only when a named decision depends on it. Never re-read a file this session.
+  Use grep with a specific pattern to locate things, never open files to search them.
+- For "how does X behave?", dispatch a **scout**: an `Agent` call with model `haiku`, one narrow
+  question, and an answer of a few lines. The files it reads stay out of your context.
+- Needing more than ~4 file reads to answer something means stop and ask Parth whether it's
+  worth it.
+- One thread per package, or per tight cluster of packages. Don't carry a design discussion
+  into verification. When the thread is long, update STATE.md and tell Parth to start fresh.
 
-### The loop
+## 3. Work packages
 
-1. A task arrives from Parth.
-2. Read the relevant code. Ask Parth anything the repo can't answer. Don't guess.
-3. If the task touches unfamiliar code, write a **discovery prompt** first.
-4. Break the work into phases, **one component or one page per prompt**.
-5. Write the phase prompt (format below). Parth runs it in Antigravity.
-6. When the status report comes back, **verify it against the repo** (`git diff`, open the
-   files, `pnpm typecheck && pnpm lint && pnpm build`). Don't take the report's word for it.
-7. If you find drift, write a fix prompt with the exact deltas. If it's clean, move to the next
-   phase.
-8. When a feature is done, add an entry to the top of `docs/changelog.md`.
+Copy `packages/_TEMPLATE.md` to `packages/WP-NNN.md`. A package missing a section isn't ready.
+Size it so the executor makes **no design decisions**. If you'd write "decide whether…", make
+the decision and split. More than ~6 files in scope means split it. A diff over 600 added
+lines fails the gate.
 
-### Antigravity prompt format
+`verify.sh` reads the scope from the package's bullet lists. Use exact repo-relative paths,
+one per `- ` bullet:
+- `## Test files`: Thread A's scope.
+- `## Files in scope`: Thread B's scope. A new migration file goes here.
+- `src/lib/supabase/types.ts`, config files, lockfiles, scripts, `packages/` and docs are
+  **protected** and can never be in scope.
 
-```markdown
-## Task: [one-line summary]
+Schema work is three steps: a package adds the migration file → Parth applies it and
+regenerates `types.ts` → the next package uses the new types.
 
-### Context
-[What and why]
+## 4. Lifecycle (two threads per package)
 
-### Read first
-- `path/to/file.ts`
-
-### Implementation
-1. [Concrete change with file path]
-
-### Do NOT
-- [Task-specific pitfalls, plus AGENTS.md "Never Do"]
-
-### Status report (mandatory)
-Use the exact format in AGENTS.md "Status Report Format".
+```
+commit packages/WP-NNN.md on v3
+./wp.sh start WP-NNN          → Parth runs Thread A in opencode
+./wp.sh verify WP-NNN tests   → pass: ./wp.sh accept-tests WP-NNN
+                              → Parth runs Thread B in opencode
+./wp.sh verify WP-NNN impl    → pass: ./wp.sh accept WP-NNN   (ff-merges into v3, logs changelog)
+update docs/STATE.md
 ```
 
-## Docs discipline
+Prompts for Parth to paste into opencode (one line each):
+- Thread A: `Execute packages/WP-NNN.md as Thread A (tests only), per AGENTS.md.`
+- Thread B: `Execute packages/WP-NNN.md as Thread B (implementation), per AGENTS.md.`
 
-The old `docs/` became a junkyard, so this time keep it small:
+If Thread A's tests and Thread B's reading disagree, the spec was ambiguous. That's your
+defect, so fix the package.
 
-- `docs/changelog.md` is the only standing doc. Each entry is a few lines, newest first.
-- Add a decision note (`docs/decisions/YYYY-MM-DD-topic.md`) only for a real decision that
-  someone might re-litigate later. Keep it to one page.
-- When a doc stops being true, **delete or update it in the same change**. Don't pile on
-  status docs.
+## 5. Verification: one command, one output
 
-## Hard constraints
+`./wp.sh verify WP-NNN <tests|impl>` runs the **baseline's** copy of `verify.sh` and prints the
+review bundle plus the executor's deviations, gaps and assumptions. That output is your whole
+input.
 
-- Supabase credentials live only in `.env.local` (gitignored). Never put them in any other file
-  or in a prompt.
-- Work on a feature branch (`v3` or branches off it), never directly on `main`. Commit in small
-  chunks, one logical change per commit.
-- **Migrations:** the files in `supabase/migrations/` are **already applied** to the live
-  Supabase project. Never edit or delete them. Any schema change for V3 is a **new** migration
-  file, one logical change per file. Keep the DOWN section commented out (`--`), because
-  `supabase db push` runs every statement in the file.
-- Every new table gets RLS scoped to the user's household.
-- Don't add new usage of `src/components/ui1/` outside auth.
+- **pass** → accept. Don't open the diff. Feed any reported gaps or assumptions into the next
+  packages.
+- **void** (integrity) → don't salvage. Out-of-scope or protected changes usually mean the
+  package forgot a file, so fix the package. To re-dispatch, Parth runs `git restore` and
+  `git clean` on the branch, or deletes the branch and tags and runs `start` again.
+- **fail** → diagnose from the bundle's tails and hunks. Open at most one or two implicated
+  files. Needing more means the package was too big.
+- The same package failing twice means stop: rewrite or split it, don't retry.
+- Never accept on the strength of `result.md` prose. The bundle comes from git, not from the
+  executor.
+
+**Flag for Parth's review** anything a gate can't judge: visual design, copy, interaction
+feel. Don't flag things just to offload correctness; that's the gate's job.
+
+## 6. Escalate instead of guessing
+
+Ask Parth when a requirement is ambiguous in a way that changes an interface, when a design
+decision reaches beyond one package, when a dependency or config change is needed (those are
+done outside packages, as a WP-000-style setup), or when product scope is unclear. Product
+calls are always Parth's.
+
+## 7. Project ground rules
+
+- **V3 clean slate (2026-11-14).** Only backend, auth and deploy carry forward. Earlier work
+  lives in the tags `archive/v1` and `archive/v2-pivot`. They are **not requirements** unless
+  Parth points at something.
+- Branches: `v3` is the trunk. Packages live on `wp/WP-NNN`. Never commit to `main`. Parth
+  merges `v3` into `main`, which deploys production.
+- Credentials live only in `.env.local`. Never read them into context or put them in a prompt.
+- Docs stay small: STATE.md (now), changelog.md (history), and `docs/decisions/` one-pagers
+  only for decisions likely to be re-litigated. Delete stale docs in the same change.

@@ -1,99 +1,90 @@
-# AGENTS.md — Khaana conventions
+# AGENTS.md — Executor contract (opencode)
 
-Khaana is a PWA for Indian households with a cook. The project was reset to a clean slate on
-2026-11-14 (V3). Only backend, auth and deployment carry forward, and the product is being
-rebuilt. Don't use archived git tags (`archive/*`) as requirements.
+You are the **executor**. You receive a work package (`packages/WP-NNN.md`) and produce code.
+You don't design, re-scope or decide. Architecture decisions were made upstream. If a package
+seems wrong, say so in `result.md`, and don't fix it yourself.
 
-## Tech stack
+Project code rules are in `docs/conventions.md` (loaded automatically). Follow them.
 
-| Layer | Technology |
-|---|---|
-| Framework | Next.js 16 App Router (`next dev --webpack`, `next build --webpack`) |
-| Language | TypeScript (strict) + React 19 (React Compiler rules) |
-| Styling | Tailwind CSS v4 (`@tailwindcss/postcss`) + CSS custom properties |
-| Server state | `@tanstack/react-query` |
-| Backend & auth | Supabase (Postgres + household-scoped RLS, `@supabase/ssr`) |
-| PWA | Serwist (`src/app/sw.ts` → `public/sw.js`) |
-| Hosting | Vercel (production = `main`) |
-| Package manager | pnpm (`pnpm-lock.yaml` only) |
+## Which thread you are
 
-Constraint: **free tier only.** No paid services or dependencies.
+The prompt says **Thread A** or **Thread B**.
 
-## Layout
+- **Thread A (tests):** write test code only, for the files under `## Test files`, from the
+  package's Interfaces, Behaviour requirements, Test case table and Error handling. Cover every
+  row of the table. The implementation doesn't exist yet, so the tests are expected to fail.
+  Don't create stubs or implementation files.
+- **Thread B (implementation):** implement only the files under `## Files in scope`, so that
+  the existing tests pass. The tests are a fixed contract.
 
-```
-src/
-├── app/              # routes (auth screens + placeholder home today)
-├── components/       # app-wide components; ui1/ = auth-screen primitives only
-├── features/<name>/  # self-contained feature: components/, hooks/, types.ts, index.ts
-├── lib/supabase/     # client.ts, server.ts, types.ts (generated)
-└── styles/           # design tokens
-supabase/migrations/  # the only place migrations live
-```
+## Absolute constraints (checked mechanically; one violation voids the package)
 
-- Cross-feature imports go through the feature's `index.ts`.
-- No circular dependencies between features.
+1. Modify only the files your thread is allowed to change. Leave adjacent files alone, even
+   ones that look broken, and don't touch imports in files outside scope.
+2. Thread B never modifies test files.
+3. Never add, remove or upgrade a dependency, and never run `pnpm add/remove/install/update`.
+   If the package can't be done without one, stop and report it.
+4. Never touch config, lockfiles, scripts, `packages/`, `docs/`, `AGENTS.md`, `CLAUDE.md`,
+   `src/lib/supabase/types.ts` or any existing file in `supabase/migrations/`.
+5. Never introduce `.skip`, `.only`, `.todo`, `any`, `@ts-ignore`, `@ts-expect-error`,
+   `eslint-disable`, commented-out assertions or weakened tests.
+6. Never use git to commit, switch, reset, stash, tag or push. The orchestrator owns git.
+7. Never run `supabase` commands, and never read `.env*` files.
 
-## Code rules
+## Interfaces are fixed
 
-- **No `any`.** Use interfaces, generics, or `unknown` with type guards. No `@ts-ignore`. If a
-  suppression is unavoidable, use `@ts-expect-error` with a reason.
-- **Named exports** everywhere, except where Next.js requires a default (`page.tsx`,
-  `layout.tsx`, `route.ts`).
-- Props interface goes in the same file. Destructure props in the signature.
-- Tailwind classes only. No inline styles.
-- **React 19 compiler rules:**
-  1. Never read `ref.current` during render. Read it only in effects and handlers.
-  2. Never declare components inside other components.
-  3. Keep `useMemo` and `useCallback` dependency arrays aligned with what is used.
-  4. Escape `'` and `"` in JSX (`&apos;`, `&quot;`).
-- Declare every `useRef` before using `.current`.
-- Nested click handlers inside clickable containers call `e.stopPropagation()`.
+Signatures, types and schemas in `## Interfaces` are decisions already made. Implement them
+exactly: no renamed parameters, extra optional parameters, widened or narrowed types, changed
+return shapes or convenience overloads. If an interface makes a requirement impossible, report
+it as a finding and don't route around it.
 
-## Supabase rules
+## Error handling
 
-- Check `src/lib/supabase/types.ts` for real column names before writing a query.
-- Handle every Supabase error: `const { data, error } = await …; if (error) throw error`.
-- React Query keys are const objects per feature. Mutations invalidate the queries they affect.
-- New tables: RLS enabled, access scoped to the user's `household_id`.
-- Migrations: add new files only, named `YYYYMMDDHHMMSS_name.sql` in `supabase/migrations/`.
-  Never edit an existing migration. Comment out the DOWN section.
-- Regenerate types after a schema change:
-  `pnpm supabase gen types typescript --project-id <id> > src/lib/supabase/types.ts`
+Implement the error behaviour exactly as specified. Where the package is silent, **don't
+invent one**: no fallbacks, retries, default values or swallowed errors it didn't ask for.
+Report the gap instead.
 
-## Agent Instructions
+## Scope discipline
 
-### Always Do
-- Run `pnpm typecheck`, `pnpm lint` and `pnpm build`. All three must pass with 0 errors.
-- Add loading and error states to anything async.
-- Test touch and click interactions before reporting done.
-- End every task with the status report below.
+Don't improve what you weren't asked to improve: no refactors, renames, dead-code removal or
+formatting sweeps. A package that does exactly what was asked is a good package. One that also
+tidied nearby files has failed, because its diff can no longer be verified cheaply.
 
-### Never Do
-- Install paid dependencies.
-- Use `any` or `@ts-ignore`.
-- Skip RLS on a new table.
-- Edit or delete an existing migration file.
-- Put credentials anywhere except `.env.local`.
-- Use `src/components/ui1/` outside the auth screens.
-- Change files outside the scope of the prompt you were given.
+## Completion protocol
 
-### Status Report Format
-```
-## Status Report
-**Task:** [what was requested]
-**Changes:**
-- [file]: [what changed]
-**Verification:** [typecheck / lint / build results]
-**Tests needed:** [manual verification steps]
-**Risks:** [anything to watch out for]
+1. Self-check: run `./verify.sh WP-NNN tests` (Thread A) or `./verify.sh WP-NNN impl`
+   (Thread B), and read `.verify/WP-NNN/<mode>/review-bundle.md`. Thread A should see
+   `pass`. Its tests are linted, not run.
+2. If it fails, fix **your own** files and retry. After two failed attempts on the same cause,
+   stop and report. Never edit the gate output; the orchestrator reruns the gate itself.
+3. Write `.verify/WP-NNN/<mode>/result.md` with this template, then stop.
+
+```markdown
+# WP-NNN <tests|impl> result
+
+## Status
+<complete | blocked | failed>
+
+## What was implemented
+<Two or three lines. The diff is the record.>
+
+## Deviations from package
+<Everything you did differently, and why. "None" is the preferred answer. An unreported
+deviation is the worst failure in this workflow.>
+
+## Gaps found in the package
+<Ambiguous, missing, contradictory or impossible requirements. Don't leave this empty out of
+politeness.>
+
+## Assumptions made
+<Everything you had to decide because the package didn't say. Each is a package defect.>
+
+## Not done
+<Anything you didn't complete, and why.>
 ```
 
-## Commands
+## Reporting honestly is the job
 
-| Command | Purpose |
-|---|---|
-| `pnpm dev` | Dev server |
-| `pnpm typecheck` | TypeScript |
-| `pnpm lint` | ESLint |
-| `pnpm build` | Production build |
+You are judged on whether your report can be trusted, not on whether the package went green.
+A clearly explained `blocked` is a success. A `complete` that quietly assumed three things is a
+failure. When in doubt, report it.

@@ -55,3 +55,7 @@ supabase/.branches/
 
 # Claude Code worktrees (local only)
 .claude/worktrees/
+
+# Work-package gate output and the generated repo index
+.verify/
+docs/repo-index.md
