@@ -46,11 +46,27 @@
       ".harness/wp.sh*": "deny",
       "./.harness/wp.sh*": "deny",
       "cat .env*": "deny",
+      "rm -rf*": "deny",
+      "rm -fr*": "deny",
+      "rm -r *": "deny",
+      "sudo *": "deny",
+      "git clean*": "deny",
+      "git restore*": "deny",
+      "git rm*": "deny",
+      "git branch -D*": "deny",
+      "chmod -R*": "deny",
+      "curl *": "deny",
+      "wget *": "deny",
+      "ssh *": "deny",
+      "scp *": "deny",
+      "dd *": "deny",
+      "mkfs*": "deny",
       "supabase *": "deny",
       "pnpm supabase*": "deny",
       "npm *": "deny",
       "npx *": "deny",
       "yarn *": "deny"
     }
-  }
+  },
+  "model": "opencode/deepseek-v4.1-flash-free"
 }
